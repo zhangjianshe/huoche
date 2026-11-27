@@ -5793,7 +5793,7 @@ function baseAeroProfile(t){
   const slope=(n,k)=>{if(n===0||n===AERO_STATIONS.length-1)return 0;const p=AERO_STATIONS[n-1],c=AERO_STATIONS[n],q=AERO_STATIONS[n+1],d0=(c[k]-p[k])/(c[0]-p[0]),d1=(q[k]-c[k])/(q[0]-c[0]);return d0*d1<=0?0:2*d0*d1/(d0+d1);};
   return [1,2,3].map(k=>(2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*h*slope(i,k)+(-2*u3+3*u2)*b[k]+(u3-u2)*h*slope(i+1,k));
 }
-function aeroProfile(t,style='CRH380A'){const p=baseAeroProfile(t),wave=Math.sin(Math.PI*t);if(style==='CR400AF')return [p[0]*(1-.11*wave),p[1]-.18*wave,p[2]+.04*wave];if(style==='CR400BF')return [p[0]*(1+.06*wave),p[1]-.35*wave,p[2]+.10*wave];if(style==='CRH2A')return [p[0]*(1-.06*wave),p[1]+.12*wave,p[2]];return p;}
+function aeroProfile(t,style='CRH380A'){const p=baseAeroProfile(t),wave=Math.pow(Math.sin(Math.PI*t),2);if(style==='CR400AF')return [p[0]*(1-.11*wave),p[1]-.18*wave,p[2]+.04*wave];if(style==='CR400BF')return [p[0]*(1+.06*wave),p[1]-.35*wave,p[2]+.10*wave];if(style==='CRH2A')return [p[0]*(1-.06*wave),p[1]+.12*wave,p[2]];return p;}
 buildVehicle=function(v){
   twoBogieSlots(v);
   const type=cabType(v);if(type==='steam'){
@@ -6279,7 +6279,7 @@ updateEnvironment=function(dt){envBeforeVisualQuality(dt);if(!ENV.tunnel)R.state
 const STREAM={stations:new Map(),terrain:new Map(),route:null,request:null,lastVoice:0,atp:true,track:1,nextIndex:null};
 function routeStation(index){const random=rnd((index+1000000)*719+43),large=((index%3)+3)%3===0;return {index,z:index*6000+3000+(random()-.5)*1400,name:['青岚','云河','松原','海川','新城','山南'][((index%6)+6)%6]+(large?'枢纽站':'站')+' '+(index+1),size:large?2:1,tracks:large?8:4};}
 function speakATP(text){toast('ATP：'+text,'warn');if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}
-function requestRoute(){const s=nextStation();if(!s)return;const track=Number($('dispatchTrack').value);STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;STREAM.route={...s,track,x:(track-1)*5.2};STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
+function requestRoute(){if(STREAM.route&&STATE.trainZ>STREAM.route.z-750&&STATE.trainZ<STREAM.route.z+650){toast("当前进路尚未解锁，请驶出站场后再申请。","warn");return;}const s=nextStation();if(!s)return;const track=Number($('dispatchTrack').value);STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;STREAM.route={...s,track,x:(track-1)*5.2};STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
 function routeOffset(d,x){if(d< -750||d>600)return 0;if(d< -250){const t=(d+750)/500;return x*t*t*(3-2*t);}if(d>250){const t=(d-250)/350;return x*(1-t*t*(3-2*t));}return x;}
 function stationPath(z){const r=STREAM.route;return r?routeOffset(z-r.z,r.x):0;}
 function stationYaw(z){return Math.atan((stationPath(z+1)-stationPath(z-1))/2);}
@@ -6310,12 +6310,12 @@ function updateStream(){const gameZ=STATE.mode==='drive'?STATE.trainZ:0,z=ENV.pr
 }
 const worldBeforeStream=drawWorld;
 drawWorld=function(){worldBeforeStream();for(const m of STREAM.terrain.values())R.draw(m,m.model);for(const m of STREAM.stations.values())R.draw(m,m.model);
- const s=nextStation();if(s){const green=STREAM.route?.index===s.index;const signal=green?STREAM.green:STREAM.red;if(signal)R.draw(signal,M4.trans(-2.8,4,s.z-800));}
+ const s=nextStation();if(s){const green=STREAM.route?.index===s.index;const signal=green?(s.z-STATE.trainZ>1400?STREAM.yellow:STREAM.green):STREAM.red;if(signal){R.draw(STREAM.pole,M4.trans(-2.8,1.9,s.z-800));R.draw(STREAM.signalHead,M4.trans(-2.8,4,s.z-800));R.draw(signal,M4.trans(-2.8,4,s.z-800.17));}}
 };
 const envBeforeStream=updateEnvironment;
 updateEnvironment=function(dt){envBeforeStream(dt);updateStream();};
 const uiBeforeStream=initEnvironmentUI;
-initEnvironmentUI=function(){uiBeforeStream();STREAM.red=R.makeMesh(geoSphere(.19,12,8),[1,.04,.02],{metal:0,rough:.5,emis:2});STREAM.green=R.makeMesh(geoSphere(.19,12,8),[.05,1,.15],{metal:0,rough:.5,emis:2});
+initEnvironmentUI=function(){uiBeforeStream();STREAM.red=R.makeMesh(geoSphere(.19,12,8),[1,.04,.02],{metal:0,rough:.5,emis:2});STREAM.green=R.makeMesh(geoSphere(.19,12,8),[.05,1,.15],{metal:0,rough:.5,emis:2});STREAM.yellow=R.makeMesh(geoSphere(.19,12,8),[1,.7,.02],{metal:0,rough:.5,emis:2});STREAM.pole=R.makeMesh(geoCyl(.075,.10,3.8,12),[.30,.33,.35],{metal:.5,rough:.6});STREAM.signalHead=R.makeMesh(geoBox(.48,1.0,.25),[.07,.08,.09],{metal:.3,rough:.6});
  const box=document.createElement('div');box.style.cssText='position:absolute;left:12px;bottom:208px;z-index:35;background:#101d2be8;padding:7px;border-radius:8px;max-width:90%;font-size:12px';box.innerHTML='<span id="dispatchStatus">行车调度</span><br><select id="dispatchTrack" style="background:#172b3a"><option value="1">1道（正线）</option>'+Array.from({length:7},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'道</option>').join('')+'</select>';
  const button=(text,fn)=>{const b=document.createElement('button');b.className='btn';b.style.padding='4px 7px';b.textContent=text;b.onclick=fn;box.appendChild(b);};
  button('申请进站股道',()=>{const s=nextStation();if(Number($('dispatchTrack').value)>s.tracks){toast('本站没有该股道。','warn');return;}requestRoute();});button('ATP 语音/防护',()=>{STREAM.atp=!STREAM.atp;toast('ATP '+(STREAM.atp?'开启':'关闭'));});
