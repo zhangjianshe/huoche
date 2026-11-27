@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars*
+archive/
+public/audio/
+test-results/
+playwright-report/
+*.log
+*.pem
+*.key
+id_ed25519*

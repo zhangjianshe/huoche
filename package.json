@@ -1,0 +1,20 @@
+{
+  "name": "huoche",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based railway construction and driving game",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "build": "npm run check",
+    "test": "node tests/smoke.cjs",
+    "test:stream": "node tests/stream.cjs",
+    "deploy": "wrangler deploy",
+    "deploy:check": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1",
+    "wrangler": "^4.0.0"
+  }
+}
