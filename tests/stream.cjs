@@ -5,4 +5,3 @@ await p.evaluate(()=>{STATE.trainZ=1000;STATE.speed=0;STATE.throttle=0;});await 
 await p.evaluate(()=>{STREAM.route=null;setCreative(false);const s=nextStation();STATE.trainZ=s.z-600;STATE.speed=60;STATE.throttle=1;STATE.brake=0;});await p.waitForTimeout(700);console.log('ATP',await p.evaluate(()=>({brake:STATE.brake,throttle:STATE.throttle,mode:STATE.mode,creative:STATE.creative,atp:STREAM.atp})),errors);assert(await p.evaluate(()=>STATE.brake>=.8&&STATE.throttle===0));
 for(const style of ['CRH380A','CR400AF','CR400BF','CRH2A']){await p.selectOption('#noseStyle',style);assert(await p.evaluate(()=>buildVehicle(curVeh()).buf.v.every(Number.isFinite)));}
 assert.deepEqual(errors,[]);console.log('Infinite coordinates, bounded cache, dispatch turnout, ATP and four noses passed');}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
-
