@@ -59,3 +59,13 @@ Cloudflare supplies the deployment URL after successful deployment. No Cloudflar
 The hosted game uses its generated soundtrack. Local KSP recordings can be used when playing from a file or localhost; they are not licensed as part of this repository. See `THIRD_PARTY_ASSETS.md`.
 
 For future changes, edit `public/index.html`, run the checks, then commit and push. No generated rebuild is needed.
+
+## Driving and dispatch
+
+Driving uses one compact toolbar. Workshop appearance, creative mode and render quality live in the workshop settings; equipment, music and camera actions are folded into the driving equipment menu. Keyboard controls remain available.
+
+Dispatch randomly assigns ordinary or priority service at departure. Route requests check occupancy again before opening; track 2 contains a parked AI service. Signals and ATP react to preceding trains, scheduled maintenance and priority conflicts. This is a local simulation with simplified timed dispatch, not a railway interlocking simulator.
+
+Weather follows the calendar season automatically, with a weather interval every four simulated minutes and a calendar month every two simulated hours. Station layouts vary by location, including left/right arrangements and 13/16-track hubs with overhead concourses. Terrain, stations and towns stream around unbounded world coordinates.
+
+`npm run test:network` covers model/paint variants, level nose undersides, station variety, signal causes, route occupancy, ATP, seasonal weather and the compact driving UI.
