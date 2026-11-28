@@ -5797,7 +5797,7 @@ function baseAeroProfile(t){
 function aeroProfile(t,style='CRH380A'){
  const shapes={CRH380A:[.23,1.55,1.15,1],CR400AF:[.28,1.54,1.08,.68],CR400BF:[.32,1.46,1.12,1.22],CRH2A:[.40,1.68,1.65,1.38]},p=shapes[style]||shapes.CRH380A;t=clamp(t,0,1);
  // Analytic contours: no stitched sections, no intermediate flat spots, level chin.
- if(style==='CR400AF'){const u=1-t;return [u*u*u*1.475+3*u*u*t*1.475+3*u*t*t*.91+t*t*t*.28,u*u*u*3.98+3*u*u*t*3.98+3*u*t*t*1.58+t*t*t*1.54,1.26];}const q=t*t*(3-2*t);return [p[0]+(1.475-p[0])*Math.pow(1-t*t,p[2]),p[1]+(3.98-p[1])*Math.pow(1-q,p[3]),1.26];
+ if(style==='CR400AF'){const radius=Math.sqrt(Math.max(.005,1-.995*t*t));return [.38+1.095*radius,1.50+2.48*radius,1.26];}const q=t*t*(3-2*t);return [p[0]+(1.475-p[0])*Math.pow(1-t*t,p[2]),p[1]+(3.98-p[1])*Math.pow(1-q,p[3]),1.26];
 }
 buildVehicle=function(v){
   twoBogieSlots(v);
@@ -5811,7 +5811,7 @@ buildVehicle=function(v){
   const w=BODY_W,y0=1.26,h=2.72,y1=y0+h,lv=liveryColor(v),sk=skinMat(v),col=v.paintStyle?[.86,.88,.90]:mixc(sk.col,lv,.72),mat={metal:sk.mat.metal,rough:Math.max(.24,sk.mat.rough)};
   const bright=lv[0]*.2126+lv[1]*.7152+lv[2]*.0722;
   const accent=v.paintStyle?hex2rgb(v.paintStyle):bright>.72?[.025,.18,.45]:mixc(lv,[.90,.92,.95],.55);
-  const nose=type==='highspeed'?Math.min(({CRH380A:9,CR400AF:10.2,CR400BF:7.5,CRH2A:7.0})[v.noseStyle||'CRH380A'],L*.43):type==='electric'?1.15:0,front=L/2,rear=-L/2,join=front-nose;
+  const nose=type==='highspeed'?Math.min(({CRH380A:9,CR400AF:7.4,CR400BF:7.5,CRH2A:7.0})[v.noseStyle||'CRH380A'],L*.43):type==='electric'?1.15:0,front=L/2,rear=-L/2,join=front-nose;
   const windowColor=mixc(glassMat(v).col,[.015,.035,.055],.85);
   const signedPow=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p);
   // One continuous shell. The cab is the front of this shell, not an overlapping attachment.
@@ -5819,7 +5819,7 @@ buildVehicle=function(v){
     const t=nose?clamp((z-join)/nose,0,1):0,q=t*t*t*(10+t*(-15+6*t));
     if(type==='highspeed'){
       const profile=aeroProfile(t,v.noseStyle),hw=profile[0]*w/2.95,cy=(profile[1]+profile[2])/2,hh=(profile[1]-profile[2])/2;
-      const blend=clamp(t/.55,0,1),exponent=lerp(.24,.90,blend*blend*(3-2*blend));
+      const blend=clamp(t/.55,0,1),exponent=lerp(.24,v.noseStyle==='CR400AF'?1:.90,blend*blend*(3-2*blend));
       return [signedPow(Math.cos(theta),exponent)*hw,cy+signedPow(Math.sin(theta),exponent)*hh,z];
     }
     const k=type==='highspeed'?q:type==='electric'?q*.18:0;
@@ -5855,14 +5855,14 @@ buildVehicle=function(v){
     for(const side of [-1,1]){
       // Curved ribbons hug the shell, continuing around the nose without straight rails.
       const angle=side>0?-.10:Math.PI+.10;
-      paramSurface(b,(u,t)=>{const z=rear+.12+u*(L-.24),a=angle+(t-.5)*(type==='highspeed'?.10:.045)*(side>0?1:-1),p=section(z,a);return [p[0]*(1.004),p[1]-.006,z];},100,3,accent,{metal:.30,rough:.27});
+      paramSurface(b,(u,t)=>{const z=rear+.12+u*(L-.24),a=angle+(t-.5)*(type==='highspeed'?.10:.045)*(side>0?1:-1),p=section(z,a);return [p[0]+side*.025,p[1]-.006,z];},320,3,accent,{metal:.30,rough:.27});
       if(type==='highspeed')paramSurface(b,(u,t)=>{const z=equipmentRear+u*(equipmentLength-.3),yy=y0+1.37+t*.93,sine=Math.sign(yy-(y0+h/2))*Math.pow(Math.abs((yy-(y0+h/2))/(h/2)),1/.24),a=side>0?Math.asin(sine):Math.PI-Math.asin(sine),p=section(z,a);return [p[0]+side*.018,p[1],p[2]];},10,8,[.045,.055,.07],{metal:.22,rough:.20});
-      paramSurface(b,(u,t)=>{const z=rear+.12+u*(L-.24),a=(side>0?-.35:Math.PI+.35)+(t-.5)*.012,p=section(z,a);return [p[0]*1.004,p[1]-.006,z];},80,1,mixc(lv,[.82,.86,.91],.65),{metal:.45,rough:.24});
+      paramSurface(b,(u,t)=>{const z=rear+.12+u*(L-.24),a=(side>0?-.35:Math.PI+.35)+(t-.5)*.012,p=section(z,a);return [p[0]+side*.018,p[1]-.006,z];},280,1,mixc(lv,[.82,.86,.91],.65),{metal:.45,rough:.24});
       const n=Math.max(3,Math.floor(equipmentLength/2.2));
       for(let i=0;i<n;i++){
         const z=equipmentRear+.7+i*(equipmentLength-1.4)/(n-1);
         const passenger=type==='coach'||type==='highspeed';
-        b.box(.035,passenger?.85:.42,passenger?1.25:.50,side*(w/2+.027),y0+1.7,z,windowColor,{metal:.25,rough:.12});
+        b.box(.035,passenger?.68:.42,passenger?1.25:.50,side*(w/2+.027),y0+1.7,z,windowColor,{metal:.25,rough:.12});
         b.box(.04,.045,passenger?1.32:.57,side*(w/2+.035),y0+2.15,z,[.12,.14,.16],MAT.rubber);
         b.box(.025,.35,1.25,side*(w/2+.025),y0+.35,z,mixc(col,[0,0,0],.18),mat);
       }
@@ -5892,14 +5892,14 @@ buildVehicle=function(v){
   roofParts.filter(id=>!(BYID[id].st.bows>0)).forEach((id,i)=>{const z=equipmentCenter+componentPositions(roofParts.length,roofSpan)[i];b.cyl(.10,.14,.45,.5,y1+.22,z,[.55,.33,.22],MAT.paint);modules.push({id,kind:'electrical',x:.5,y:y1+.22,z});});
   // Flush windscreen follows the actual nose skin, so it cannot float or enter the shell.
   if(type==='highspeed'){
-    const glassPoint=(u,vv)=>{const span=lerp(.26,.21,u),p=section(join+nose*(.12+u*.24),Math.PI*(.5+(vv-.5)*span*2));return [p[0]*1.003,p[1]+.012,p[2]];};
+    const glassPoint=(u,vv)=>{const span=lerp(.26,.21,u),p=section(join+nose*(v.noseStyle==='CR400AF'?.46+u*.35:.12+u*.24),Math.PI*(.5+(vv-.5)*span*2));return [p[0]*1.003,p[1]+.012,p[2]];};
     paramSurface(b,glassPoint,28,36,windowColor,{metal:.3,rough:.14});
     for(const edge of [0,1]){
       paramSurface(b,(u,t)=>{const p=glassPoint(u,edge===0?t*.020:1-t*.020);p[1]+=.006;return p;},28,2,[.075,.085,.095],MAT.rubber);
       paramSurface(b,(u,t)=>{const p=glassPoint(edge===0?t*.018:1-t*.018,u);p[1]+=.006;return p;},36,2,[.075,.085,.095],MAT.rubber);
     }
     for(const side of [-1,1]){const a=glassPoint(.78,.5+side*.12),c=glassPoint(.90,.5+side*.32);a[1]+=.027;c[1]+=.027;b.tube(a,c,.012,[.09,.11,.13],MAT.steel);}
-    paramSurface(b,(u,t)=>{const z=join+nose*(.90+(t-.5)*.0018),p=section(z,u*Math.PI*2),profile=aeroProfile(.9,v.noseStyle),cy=(profile[1]+profile[2])/2;return [p[0]*1.012,cy+(p[1]-cy)*1.012,p[2]];},64,2,[.16,.18,.20],{metal:.2,rough:.42});
+    if(v.noseStyle!=='CR400AF')paramSurface(b,(u,t)=>{const z=join+nose*(.90+(t-.5)*.0018),p=section(z,u*Math.PI*2),profile=aeroProfile(.9,v.noseStyle),cy=(profile[1]+profile[2])/2;return [p[0]*1.012,cy+(p[1]-cy)*1.012,p[2]];},64,2,[.16,.18,.20],{metal:.2,rough:.42});
   }else if(type!=='coach'){
     const z=front+.035;
     for(const side of [-1,1])b.box(w*(type==='electric'?.30:.32),.83,.08,side*w*(type==='electric'?.22:.235),y0+1.85,z,[.035,.09,.14],{metal:.25,rough:.10});
@@ -5909,7 +5909,7 @@ buildVehicle=function(v){
     // Emission tags are controlled by the lighting switch in the shader.
     for(const side of [-1,1]){
       if(type==='highspeed'){
-        const lens=(u,t,outline)=>{const z=join+nose*(.405+u*.125),spread=Math.sqrt(Math.max(0,1-(2*u-1)*(2*u-1)))*(outline?.033:.025),a=Math.PI*((side>0?.18:.82)+(t-.5)*2*spread),p=section(z,a);return [p[0]*(outline?1.012:1.018),p[1]+(outline?.014:.026),p[2]];};
+        const lens=(u,t,outline)=>{const z=join+nose*(v.noseStyle==='CR400AF'?.72+u*.14:.405+u*.125),spread=Math.sqrt(Math.max(0,1-(2*u-1)*(2*u-1)))*(outline?.033:.025),a=Math.PI*((side>0?(v.noseStyle==='CR400AF'?.10:.18):(v.noseStyle==='CR400AF'?.90:.82))+(t-.5)*2*spread),p=section(z,a);return [p[0]*(outline?1.012:1.018),p[1]+(outline?.014:.026),p[2]];};
         paramSurface(b,(u,t)=>lens(u,t,true),28,6,[.32,.37,.41],{metal:.65,rough:.25});
         paramSurface(b,(u,t)=>lens(u,t,false),28,6,[.085,.14,.18],{metal:.3,rough:.12});
         for(let light=0;light<4;light++){const u=.24+light*.175;paramSurface(b,(s,t)=>{const p=lens(u+(s-.5)*.055,.5+(t-.5)*.35,false);p[0]*=1.003;p[1]+=.01;return p;},3,3,[.94,.95,.82],{metal:.1,rough:.15,emis:8});}
@@ -6455,9 +6455,9 @@ const depotDraw=drawWorld;
 drawWorld=function(){if(DEPARTURE.active&&['tow','fadeout'].includes(DEPARTURE.phase)){if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(DEPARTURE.tug)R.draw(DEPARTURE.tug,M4.trans(0,0,STATE.trainZ+TRAIN.totalLen/2+12));return;}depotDraw();if(STATE.mode!=='drive'&&DEPOT.mesh)R.draw(DEPOT.mesh,M4.ident());};
 const depotUI=initEnvironmentUI;initEnvironmentUI=function(){depotUI();initDepot();const css=document.createElement('style');css.textContent='#departureScreen{position:absolute;inset:0;background:#02050b;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#d6e5ef}#departureScreen[hidden]{display:none}#departureScreen h2{font-size:20px;font-weight:500}#departureScreen progress{width:min(420px,75%);height:12px;accent-color:#df9838}#departureScreen.tow{background:transparent;justify-content:flex-end;padding-bottom:110px;pointer-events:none}#departureScreen{transition:background-color 1.2s ease}#departureScreen.tow.fading{background:#02050b}#departureScreen.tow progress{display:none}#departureScreen.tow h2{display:none}#departureScreen.tow h2{background:#151f2bdf;padding:10px 18px;font-size:14px}.departing .dispatchStrip,.departing #hudTL,.departing #routeInfo{visibility:hidden}.departing #modeTabs{pointer-events:none}.departing #toastWrap{display:none}.workshopLabel{position:absolute;top:12px;left:185px;z-index:15;padding:8px;background:#132132db;color:#b7ccd9;font-size:12px}.driving-clean .workshopLabel{display:none}';document.head.appendChild(css);const screen=document.createElement('div');screen.id='departureScreen';screen.hidden=true;screen.innerHTML='<h2>正在加载</h2><progress max="100" value="0"></progress>';$('viewport').appendChild(screen);const label=document.createElement('div');label.className='workshopLabel';label.textContent='国铁试验中心 · 车辆整备实验室';$('viewport').appendChild(label);};
 // A loaded version keeps running until the player chooses to save and restart.
-const GAME_RELEASE='1.4.3',GAME_UPDATES={available:null,prompted:null,checking:false};
+const GAME_RELEASE='1.4.4',GAME_UPDATES={available:null,prompted:null,checking:false};
 async function checkGameUpdate(manual=false){if(GAME_UPDATES.checking)return;GAME_UPDATES.checking=true;try{if(location.protocol==='file:'){if(manual)toast('本地文件版请重新打开游戏文件；网页版本支持在线更新。');return;}const response=await fetch(new URL('version.json',location.href),{cache:'no-store'});if(!response.ok)throw Error('更新服务暂不可用');const latest=await response.json();if(typeof latest.version!=='string'||!/^\d+\.\d+\.\d+$/.test(latest.version))throw Error('版本信息无效');if(latest.version===GAME_RELEASE){if(manual)toast('已是最新版本 '+GAME_RELEASE);return;}GAME_UPDATES.available=latest;$('gameUpdateButton').textContent='更新 '+latest.version;if(manual||GAME_UPDATES.prompted!==latest.version){GAME_UPDATES.prompted=latest.version;const dialog=$('gameUpdateDialog');dialog.querySelector('p').textContent='发现版本 '+latest.version+'。更新后将重启游戏并恢复车辆存档，是否更新？选择稍后可继续运行当前版本。';if(!dialog.open)dialog.showModal();}}catch(e){if(manual)toast(e.message,'warn');}finally{GAME_UPDATES.checking=false;}}
-async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}
+async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');if(window.HUOCHE_DESKTOP){const response=await fetch('/desktop/apply-update',{method:'POST',headers:{'X-Huoche-Desktop':'1'},body:JSON.stringify({version:GAME_UPDATES.available.version})});if(!response.ok)throw Error('下载更新失败，当前版本已保留');}const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}
 const updatesUI=initEnvironmentUI;initEnvironmentUI=function(){updatesUI();const css=document.createElement('style');css.textContent='#gameUpdateDialog{background:#101d2b;color:#dbe8f3;border:1px solid #42617a;border-radius:12px;padding:24px;max-width:460px}#gameUpdateDialog::backdrop{background:#020711aa}#gameUpdateDialog p{line-height:1.8;font-size:14px}#gameUpdateDialog .btnRow{margin-top:20px}';document.head.appendChild(css);const button=document.createElement('button');button.id='gameUpdateButton';button.className='btn';button.textContent='检查更新';button.onclick=()=>checkGameUpdate(true);$('topbar').appendChild(button);const dialog=document.createElement('dialog');dialog.id='gameUpdateDialog';dialog.innerHTML='<h3>游戏即将更新</h3><p></p><div class="btnRow"><button class="btn" id="deferGameUpdate">稍后，保留当前版本</button><button class="btn pri" id="confirmGameUpdate">更新并重启</button></div>';document.body.appendChild(dialog);$('deferGameUpdate').onclick=()=>dialog.close();$('confirmGameUpdate').onclick=applyGameUpdate;setTimeout(()=>checkGameUpdate(),5000);setInterval(()=>checkGameUpdate(),60000);setTimeout(()=>{if(sessionStorage.getItem('railwayResumeAfterUpdate')==='1'){sessionStorage.removeItem('railwayResumeAfterUpdate');loadGame();toast('更新完成，车辆存档已恢复。');}},1500);};
 
 const sparkUpdate=updateEnvironment;updateEnvironment=function(dt){sparkUpdate(dt);const c=OPER.collision;if(!c)return;if(!c.sparks)c.sparks=Array.from({length:70},()=>({x:c.x,y:1.2,z:c.z,vx:(Math.random()-.5)*15,vy:3+Math.random()*10,vz:(Math.random()-.5)*20,life:1+Math.random()*2}));for(const p of c.sparks){p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=12*dt;if(p.y<.4){p.y=.4;p.vy=Math.abs(p.vy)*.3;p.vx*=.7;p.vz*=.7;}}};

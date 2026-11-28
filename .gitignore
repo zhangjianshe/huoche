@@ -11,3 +11,6 @@ playwright-report/
 *.pem
 *.key
 id_ed25519*
+
+# Local desktop build products
+dist/
