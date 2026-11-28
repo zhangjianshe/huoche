@@ -129,3 +129,9 @@ Game content and release manifests are validated together with a canonical SHA-2
 CR400BF and CRH380A now have separate sampled nose sections, windscreen layouts, lamp placements and paint details, informed by [CR400BF photographs](https://static.zhoudaosh.com/files/5F0629096F342CD0695ADD10CDB8399B0DA2014F86F023607E97CACF39E756B2/353515f2733e141d692ff7c0dbdf5e3f70822323.html) and [CRH380A photographs](https://xinwen.bjd.com.cn/content/s678f3063e4b08edd28f41653.html). They remain authored approximations, not exact engineering replicas. Coupler covers can be opened from the equipment menu.
 
 `npm run test:native` exercises the actual native window, high-DPI render density, original local music (when supplied on this machine), manifest/content integrity, current traction audio, model variants, save/reopen and shutdown in an isolated test profile. Build first with `npm run desktop:build`.
+
+## Nose reconstruction: 1.4.7
+
+CR400AF, CR400BF and CRH380A now use individually shaped, closed ellipsoidal front caps rather than cut-off nose sections. Windshields follow the curved shell with two inset panes; BF cab side windows and gold cheek panels have separate layered surfaces. The nose shell now contains its own underside, removing the projecting tray below the front. Shell winding and outward normals were corrected. Reference images inform the proportions; these are authored interpretations rather than licensed CAD models.
+
+`npm run test:noses` checks closed front tips, distinct model profiles, finite geometry and outward roof normals, and renders front, side and three-quarter views for each of the three types.
