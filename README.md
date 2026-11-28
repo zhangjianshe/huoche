@@ -85,3 +85,7 @@ The workshop is a rail preparation laboratory. Departure runs through black load
 Hosted builds poll `version.json` once per minute and expose a **Check update** button. Declining leaves the loaded version running; accepting saves the vehicle configuration, reloads the new page and restores that save. Direct `file://` play requires reopening the file. Existing tabs running versions before 1.4.0 must first reload to receive the update checker.
 
 Prepare future releases with `npm run release -- 1.4.1`, then run checks and deploy `index.html` and `version.json` together. No AI service or external model account is required. `npm run test:departure` verifies the departure sequence and optional update/save flow.
+
+## Version 1.4.1
+
+The departure shot now uses an isolated straight single track in open mountain scenery. A low trackside camera sweeps past the head and along the consist. Both the closing fade to black and the station reveal use 1.2-second background transitions; the station transfer happens behind the black screen. The workshop is unchanged.
