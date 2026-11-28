@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "1.4.4",
+  "version": "1.4.6",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
@@ -22,7 +22,8 @@
     "test:city": "node tests/city-workshop.cjs",
     "desktop:build": "powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1",
     "desktop:install": "powershell -NoProfile -ExecutionPolicy Bypass -File desktop/install.ps1",
-    "test:desktop": "node tests/desktop.cjs"
+    "test:desktop": "node tests/desktop.cjs",
+    "test:native": "node tests/native-window.cjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",

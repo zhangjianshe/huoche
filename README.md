@@ -1,10 +1,10 @@
 # 坎巴拉火车计划 · Huoche
 
-A WebGL railway construction and driving game. The complete application lives in `public/index.html`; it needs no backend or build step. Creative mode, weather, scenery, sound synthesis and browser-local saves are included.
+A WebGL railway construction and driving game. The game content lives in `public/index.html`; the Windows edition embeds it in a native WinForms/WebView2 window. Creative mode, weather, scenery, sound synthesis and browser-local saves are included.
 
-The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have eight tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the dispatch panel; these are procedural approximations, not engineering replicas.
+The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
-## Run locally
+## Browser development preview
 
 Install Node.js 22 or newer, then:
 
@@ -115,3 +115,17 @@ Build the local Windows game with `npm run desktop:build`, or install its deskto
 The host binds only `127.0.0.1:41823`, serves embedded resources, and stores its own browser profile under `%LOCALAPPDATA%\HuocheDesktop\Profile`. This profile is separate from existing browser saves. Desktop updates check the fixed public GitHub source, require the game's explicit confirmation, validate the downloaded release marker and keep backup content. Failed/offline checks retain the installed version; older remote versions cannot downgrade it. The update POST requires a matching local Origin and custom header.
 
 `npm run test:desktop` checks the built EXE in offline test mode, embedded resources, rejection of untrusted update requests, game startup and the oval contour. Build the EXE first. `--serve-only`, `--port`, `--data-dir` and `--offline` are test-host options; ordinary players use the desktop icon.
+
+## Current Windows edition: 1.4.6
+
+The native host now uses an embedded WebView2 control and in-memory local resources at a private virtual origin. It does not launch Edge/Chrome windows or bind an HTTP port during normal play. The window owns its renderer lifetime, saves the current vehicle on close, and activates the existing native window on a second launch. A test-only loopback server remains available for resource checks.
+
+Windows per-monitor DPI awareness, a matching executable configuration and native-resolution canvas sizing prevent OS bitmap scaling blur. Keep the generated EXE, three DLLs and EXE.config together. The installer creates a versioned app folder and updates the existing desktop shortcut; old saves are retained.
+
+Local KSP WAV recordings are copied from the existing machine-only audio directory by the installer, not redistributed. Native music uses those recordings and never falls back to the synthetic tune. Missing recordings leave music off, including in the hosted build. Electric traction now has one active motor channel; the legacy engine oscillator is muted for electric stock, while diesel/steam and wheel/wind effects remain separate.
+
+Game content and release manifests are validated together with a canonical SHA-256 hash. Stale, incomplete, older or mismatched cached releases are ignored. Window titles, executable properties, embedded content and manifests expose the loaded version. Run the release script after editing game content, then rebuild the EXE.
+
+CR400BF and CRH380A now have separate sampled nose sections, windscreen layouts, lamp placements and paint details, informed by [CR400BF photographs](https://static.zhoudaosh.com/files/5F0629096F342CD0695ADD10CDB8399B0DA2014F86F023607E97CACF39E756B2/353515f2733e141d692ff7c0dbdf5e3f70822323.html) and [CRH380A photographs](https://xinwen.bjd.com.cn/content/s678f3063e4b08edd28f41653.html). They remain authored approximations, not exact engineering replicas. Coupler covers can be opened from the equipment menu.
+
+`npm run test:native` exercises the actual native window, high-DPI render density, original local music (when supplied on this machine), manifest/content integrity, current traction audio, model variants, save/reopen and shutdown in an isolated test profile. Build first with `npm run desktop:build`.

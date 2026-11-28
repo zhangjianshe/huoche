@@ -11,3 +11,8 @@ console.log(`Validated ${scripts.length} inline script(s), portable paths and de
 
 const manifest=JSON.parse(fs.readFileSync(new URL('../public/version.json',import.meta.url),'utf8'));
 if(!html.includes("const GAME_RELEASE='"+manifest.version+"'"))throw Error('Release manifest and loaded game version differ');
+
+// contentSha256 canonical validation also catches a stale release manifest.
+const crypto=await import('node:crypto');
+const actual=crypto.createHash('sha256').update(html.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')).digest('hex');
+if(manifest.contentSha256!==actual)throw Error('Game content hash differs from version.json; run the release script after editing.');

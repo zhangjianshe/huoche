@@ -1,14 +1,18 @@
-坎巴拉火车计划 · 本地独立窗口版
+坎巴拉火车计划 · 本地独立窗口版 1.4.6
 
-双击 HuocheDesktop.exe 即可开始游戏，无需 Node、命令行或打开网页。
-游戏文件内置在 EXE 中，断网也可玩。使用本机已安装的 Edge（无 Edge 时尝试 Chrome）运行引擎。
+双击桌面的“坎巴拉火车计划”即可启动。窗口标题会显示实际加载的版本。
+本版在自己的 Windows 窗口中内嵌 WebView2，不再调用外部 Edge/Chrome，也不启动本地 HTTP 服务。
+系统需要已安装 WebView2 Runtime；这台电脑已经安装。
 
-本机安装：运行 desktop/install.ps1，将更新桌面的“坎巴拉火车计划”图标。
-旧的网页快捷方式会备份到 %LOCALAPPDATA%\HuocheDesktop\原网页启动图标.lnk。
-存档和应用配置存放在 %LOCALAPPDATA%\HuocheDesktop\Profile，独立于日常浏览器配置。
+便携包请完整解压，保留 EXE、三个 DLL 和 HuocheDesktop.exe.config 在同一目录，再双击 HuocheDesktop.exe。
+不要只复制 EXE。配置文件用于 Windows 高 DPI 清晰显示。
 
-联网时可以使用游戏内“检查更新”；确认更新后下载新游戏文件，重启并恢复该独立窗口版的车辆存档。
-离线时保留当前版本。已安装版本不会自动降级。
-旧网页和本地独立窗口使用不同存档空间，彼此不会覆盖。
+本机安装：运行 desktop/install.ps1。程序位于 %LOCALAPPDATA%\HuocheDesktop\app-1.4.6。
+存档保存在 %LOCALAPPDATA%\HuocheDesktop\NativeProfile，关闭窗口时保存车辆。
+旧版 Profile 和旧网页快捷方式备份仍保留，不会删除。
 
-应用只监听本机 127.0.0.1:41823；该进程用于提供内置的游戏内容，不需要访问局域网。
+安装器会把本机已有的 KSP WAV 音乐复制到 %LOCALAPPDATA%\HuocheDesktop\audio。
+点击画面解锁声音后播放原版音乐；缺失原曲时保持静音，不播放合成替代曲。
+原版音轨不随 Git 仓库或公开便携包分发。
+
+游戏更新需要版本号和内容哈希校验同时通过。离线、下载失败、旧版或混装文件不会替换当前游戏。
