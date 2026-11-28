@@ -8,3 +8,6 @@ if(/C:\\Users\\|C:\/Users\//.test(html))throw Error('Machine-specific path found
 if(!html.includes('GENERATED_MUSIC_ONLY'))throw Error('Hosted audio fallback missing');
 if(!fs.readFileSync(new URL('../public/.assetsignore',import.meta.url),'utf8').includes('audio/**'))throw Error('Local audio must stay outside deployments');
 console.log(`Validated ${scripts.length} inline script(s), portable paths and deployment exclusions.`);
+
+const manifest=JSON.parse(fs.readFileSync(new URL('../public/version.json',import.meta.url),'utf8'));
+if(!html.includes("const GAME_RELEASE='"+manifest.version+"'"))throw Error('Release manifest and loaded game version differ');

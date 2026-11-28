@@ -70,8 +70,18 @@ Weather follows the calendar season automatically, with a weather interval every
 
 `npm run test:network` covers model/paint variants, level nose undersides, station variety, signal causes, route occupancy, ATP, seasonal weather and the compact driving UI.
 
-The default EMU consist now uses dedicated 350 km/h intermediate coaches and separately registered 350-rated running gear. Existing default 25G coaches behind the EMU are migrated; other conventional stock keeps its original ratings. Add further EMU coaches from workshop settings. AI traffic uses detailed EMU stock in randomly chosen 3–16-car formations.
+The default EMU consist now uses dedicated 350 km/h intermediate coaches and separately registered 350-rated running gear. Existing default 25G coaches behind the EMU are migrated; other conventional stock keeps its original ratings. Add further EMU coaches from workshop settings. AI traffic uses detailed EMU stock in randomly chosen 3–16-coach formations, excluding the two end power cars.
 
 Train collisions trigger debris, fire, derailment movement and mission failure. Dispatch issues timed local incidents (catenary obstruction, temporary speed restriction or a stopped train), followed by release instructions. These remain simplified game events. Seasonal weather no longer generates dense fog. Station approaches include sleepers, station roads have animated cars, and town buildings are kept outside station track fans.
 
 Run `npm run test:operations` for EMU ratings, consist lengths, individual track occupancy, reverser, weather, incidents and collision checks.
+
+## Version 1.4.0
+
+Traffic consists contain at least three passenger coaches, excluding the power cars. Vehicle detail includes doors, window frames, gangways and underfloor equipment; road cars have wheels, glazing, lamps and trim. Collisions stop both vehicles at contact and animate damped derailment motion, debris and sparks. This is a game collision response rather than an engineering crash simulation.
+
+The workshop is a rail preparation laboratory. Departure runs through black loading/progress, a shunting locomotive towing the built consist, a black transition and arrival at the starting station with brakes applied. Highways stream continuously between towns with station access roads.
+
+Hosted builds poll `version.json` once per minute and expose a **Check update** button. Declining leaves the loaded version running; accepting saves the vehicle configuration, reloads the new page and restores that save. Direct `file://` play requires reopening the file. Existing tabs running versions before 1.4.0 must first reload to receive the update checker.
+
+Prepare future releases with `npm run release -- 1.4.1`, then run checks and deploy `index.html` and `version.json` together. No AI service or external model account is required. `npm run test:departure` verifies the departure sequence and optional update/save flow.
