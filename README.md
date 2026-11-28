@@ -97,3 +97,11 @@ After loading, the game shows a black title card, “国铁集团列车实验厂
 The game now supports three-wheelset EMU bogies, with third-wheelset installation and rendering checked. Automatic EMU formations distinguish powered cars from trailers, place pantographs every third position, and include an outward-facing rear driving cab with coupling equipment. Reversing in the driving camera uses that rear cab. These are configurable game vehicles, not prototype CR400 technical specifications.
 
 The equipment menu includes dispatcher requests for a protected temporary stop and release. Further operating messages cover braking confirmation, neutral sections, platform work and train spacing. `npm run test:factory` checks the title/fade, three-wheelset bogies, motor/trailer equipment, pantograph spacing, rear driving end and mountain scene.
+
+## Version 1.4.3
+
+The title card now holds for 4.3 seconds before its 1.8-second fade, adding 2.5 seconds of reading time. Assembly rendering is isolated inside a complete hall with walls, roof, roof beams, lighting, maintenance equipment, three internal tracks and parked stock; the yard is visible through the end openings. Towns and public roads are not rendered through the workshop.
+
+Route scenery streams approximately 6.5 km around the camera with an 8 km far clipping plane. City geometry uses distance-based detail, retaining the same building positions and dimensions across all levels. Metropolitan districts span six 1.6 km chunks; each chunk contains hundreds of buildings, including towers, housing and streets. Suburbs, smaller towns and rural areas have different densities and building heights. Nearby facades include window frames, sills, balconies, entrances and roof equipment. Terrain is kept flat under the settlement footprint to prevent buildings sinking into mountain meshes.
+
+`npm run test:city` checks the extended title hold, workshop isolation, parked stock, city/tower density, district types and bounded long-distance streaming. Distributed-power EMUs now validate electrical supply through the consist bus instead of incorrectly rejecting the rear cab for lacking its own pantograph.
