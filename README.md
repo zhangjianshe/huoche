@@ -89,3 +89,11 @@ Prepare future releases with `npm run release -- 1.4.1`, then run checks and dep
 ## Version 1.4.1
 
 The departure shot now uses an isolated straight single track in open mountain scenery. A low trackside camera sweeps past the head and along the consist. Both the closing fade to black and the station reveal use 1.2-second background transitions; the station transfer happens behind the black screen. The workshop is unchanged.
+
+## Version 1.4.2
+
+After loading, the game shows a black title card, “国铁集团列车实验厂”, then fades into the assembly workshop. The mountain departure shot uses sampled terrain with smooth normals, procedural ground shading and vegetation instead of spherical placeholder hills.
+
+The game now supports three-wheelset EMU bogies, with third-wheelset installation and rendering checked. Automatic EMU formations distinguish powered cars from trailers, place pantographs every third position, and include an outward-facing rear driving cab with coupling equipment. Reversing in the driving camera uses that rear cab. These are configurable game vehicles, not prototype CR400 technical specifications.
+
+The equipment menu includes dispatcher requests for a protected temporary stop and release. Further operating messages cover braking confirmation, neutral sections, platform work and train spacing. `npm run test:factory` checks the title/fade, three-wheelset bogies, motor/trailer equipment, pantograph spacing, rear driving end and mountain scene.
