@@ -3356,7 +3356,7 @@ function drawTrain(){
   const baseZ=STATE.mode==='drive'?STATE.trainZ:0;
   TRAIN.cars.forEach(c=>{
     const z=c.z+off+baseZ;
-    c.meshes.forEach(m=>{ R.draw(m,M4.trs(stationPath(z),0,z,0,stationYaw(z),0)); });
+    c.meshes.forEach(m=>{ const wreck=OPER.collision&&STATE.crashed?Math.min(1,(performance.now()-OPER.collision.time)/900):0;R.draw(m,M4.trs(stationPath(z)+wreck*(c.z%3-1)*3,wreck*.25,z,0,stationYaw(z)+wreck*.16,wreck*.38)); });
     (c.pantos||[]).forEach(p=>R.draw(p.mesh,M4.trs(p.x+stationPath(z+p.z),p.y,z+p.z,0,stationYaw(z),0,1,Math.max(0.1,PANTO_LIFT),1)));
   });
   // 受电弓与接触网的电火花
@@ -5767,7 +5767,7 @@ startMusic=function(mode){
 stopMusic=function(){if(KSP_MUSIC.fallback)generatedMusicStop();SND.musicOn=false;clearTimeout(SND.musicTimer);if(KSP_MUSIC.audio)KSP_MUSIC.audio.pause();};
 
 const ORIGINAL_BUILD_VEHICLE=buildVehicle;
-function cabType(v){if(v.noseStyle)return 'highspeed';const body=BYID[v.body],cab=BYID[v.cab];const text=(body?.name||'')+' '+(cab?.name||'');if(/蒸汽/.test(text)||partKind(v)==='steam')return 'steam';if(/高速|CR[234]|动车组头|流线/.test(text))return 'highspeed';if(/内燃|柴油/.test(text)||partKind(v)==='diesel')return 'diesel';if(/电力机车/.test(text))return 'electric';if(cab?.arch==='cab'||cab?.arch==='nose')return partKind(v)==='electric'?'electric':'diesel';return 'coach';}
+function cabType(v){if(v.emuCoach)return 'coach';if(v.noseStyle)return 'highspeed';const body=BYID[v.body],cab=BYID[v.cab];const text=(body?.name||'')+' '+(cab?.name||'');if(/蒸汽/.test(text)||partKind(v)==='steam')return 'steam';if(/高速|CR[234]|动车组头|流线/.test(text))return 'highspeed';if(/内燃|柴油/.test(text)||partKind(v)==='diesel')return 'diesel';if(/电力机车/.test(text))return 'electric';if(cab?.arch==='cab'||cab?.arch==='nose')return partKind(v)==='electric'?'electric':'diesel';return 'coach';}
 function paramSurface(b,fn,nu,nv,color,mat){
   const g=new Geo();
   for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
@@ -5795,7 +5795,7 @@ function baseAeroProfile(t){
   return [1,2,3].map(k=>(2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*h*slope(i,k)+(-2*u3+3*u2)*b[k]+(u3-u2)*h*slope(i+1,k));
 }
 function aeroProfile(t,style='CRH380A'){
- const shapes={CRH380A:[.23,1.55,1.15,1],CR400AF:[.16,1.43,1.48,.86],CR400BF:[.32,1.46,1.12,1.22],CRH2A:[.40,1.68,1.65,1.38]},p=shapes[style]||shapes.CRH380A;t=clamp(t,0,1);
+ const shapes={CRH380A:[.23,1.55,1.15,1],CR400AF:[.28,1.54,1.08,.68],CR400BF:[.32,1.46,1.12,1.22],CRH2A:[.40,1.68,1.65,1.38]},p=shapes[style]||shapes.CRH380A;t=clamp(t,0,1);
  // Analytic contours: no stitched sections, no intermediate flat spots, level chin.
  const q=t*t*(3-2*t);return [p[0]+(1.475-p[0])*Math.pow(1-t*t,p[2]),p[1]+(3.98-p[1])*Math.pow(1-q,p[3]),1.26];
 }
@@ -5811,7 +5811,7 @@ buildVehicle=function(v){
   const w=BODY_W,y0=1.26,h=2.72,y1=y0+h,lv=liveryColor(v),sk=skinMat(v),col=v.paintStyle?[.86,.88,.90]:mixc(sk.col,lv,.72),mat={metal:sk.mat.metal,rough:Math.max(.24,sk.mat.rough)};
   const bright=lv[0]*.2126+lv[1]*.7152+lv[2]*.0722;
   const accent=v.paintStyle?hex2rgb(v.paintStyle):bright>.72?[.025,.18,.45]:mixc(lv,[.90,.92,.95],.55);
-  const nose=type==='highspeed'?Math.min(({CRH380A:9,CR400AF:8.3,CR400BF:7.5,CRH2A:7.0})[v.noseStyle||'CRH380A'],L*.37):type==='electric'?1.15:0,front=L/2,rear=-L/2,join=front-nose;
+  const nose=type==='highspeed'?Math.min(({CRH380A:9,CR400AF:10.2,CR400BF:7.5,CRH2A:7.0})[v.noseStyle||'CRH380A'],L*.43):type==='electric'?1.15:0,front=L/2,rear=-L/2,join=front-nose;
   const windowColor=mixc(glassMat(v).col,[.015,.035,.055],.85);
   const signedPow=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p);
   // One continuous shell. The cab is the front of this shell, not an overlapping attachment.
@@ -6284,15 +6284,15 @@ updateEnvironment=function(dt){envBeforeVisualQuality(dt);if(!ENV.tunnel)R.state
 const STREAM={stations:new Map(),terrain:new Map(),route:null,request:null,lastVoice:0,atp:true,track:1,nextIndex:null};
 function routeStation(index){const random=rnd((index+1000000)*719+43),large=((index%3)+3)%3===0;return {index,z:index*6000+3000+(random()-.5)*1400,name:['青岚','云河','松原','海川','新城','山南'][((index%6)+6)%6]+(large?'枢纽站':'站')+' '+(index+1),size:large?2:1,tracks:large?8:4};}
 function speakATP(text){toast('ATP：'+text,'warn');if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}
-function routeConflict(s,track){if(track===2)return '2道由 AA 次占用';for(const t of OPER.moving||[]){if(t.z>s.z-1000&&t.z<s.z+750&&(t.dir===1||(s.side<0&&track>1)))return t.dir===1?'站前进路有列车，等待闭塞释放':'对向列车正在通过咽喉';}return OPER.reason;}
-function requestRoute(){if(STREAM.route&&STATE.trainZ>STREAM.route.z-750&&STATE.trainZ<STREAM.route.z+650){toast("当前进路尚未解锁，请驶出站场后再申请。","warn");return;}const s=nextStation();if(!s)return;if(OPER.reason){toast('进路暂不可用：'+OPER.reason,'warn');return;}const track=Number($('dispatchTrack').value);const conflict=routeConflict(s,track);if(conflict){toast('进路等待：'+conflict,'warn');return;}STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;const blocked=routeConflict(s,track);if(blocked){STREAM.request=null;$('dispatchStatus').textContent='进路等待：'+blocked;return;}STREAM.route={...s,track,x:s.side*(track-1)*5.2};STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
+function routeConflict(s,track){if(track<1||track>s.tracks)return '本站没有该股道';if(track===2)return '2道由 AA 次占用';if(OPER.incident?.until>STATE.time&&OPER.incident.stop)return OPER.incident.message;for(const t of OPER.moving||[]){if(t.z>s.z-700&&t.z<s.z+650&&t.dir===1&&track===1)return '正线有列车，请改选空闲股道';if(t.z>s.z-500&&t.z<s.z+500&&t.dir<0&&s.side<0&&track>1)return '对向列车正在通过咽喉，请等待';}return '';}
+function requestRoute(){if(STREAM.route&&STATE.trainZ>STREAM.route.z-750&&STATE.trainZ<STREAM.route.z+650){toast("当前进路尚未解锁，请驶出站场后再申请。","warn");return;}const s=nextStation();if(!s)return;const track=Number($('dispatchTrack').value);const conflict=routeConflict(s,track);if(conflict){toast('进路等待：'+conflict,'warn');return;}STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;const blocked=routeConflict(s,track);if(blocked){STREAM.request=null;$('dispatchStatus').textContent='进路等待：'+blocked;return;}STREAM.route={...s,track,x:s.side*(track-1)*5.2};STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
 function routeOffset(d,x){if(d< -750||d>600)return 0;if(d< -250){const t=(d+750)/500;return x*t*t*(3-2*t);}if(d>250){const t=(d-250)/350;return x*(1-t*t*(3-2*t));}return x;}
 function stationPath(z){const r=STREAM.route;return r?routeOffset(z-r.z,r.x):0;}
 function stationYaw(z){return Math.atan((stationPath(z+1)-stationPath(z-1))/2);}
 function makeStreamingStation(s){const absoluteZ=s.z;s={...s,z:0};const b=new Buf(),len=s.size===2?420:220,c={metal:0,rough:.85};
  for(let k=0;k<s.tracks;k++){const x=k*5.2;
   for(const side of [-1,1])for(let d=-750;d<600;d+=10){const x0=routeOffset(d,x),x1=routeOffset(d+10,x),dx=x1-x0,dist=Math.hypot(dx,10);b.box(.075,.12,dist,(x0+x1)/2+side*.7175,.33,s.z+d+5,[.58,.61,.64],MAT.steel,Math.atan2(dx,10));}
-  for(let z=s.z-len/2-50;z<s.z+len/2+50;z+=1.5)b.box(2.3,.12,.22,x,.20,z,[.43,.42,.39],c);
+  for(let d=-750;d<600;d+=1.5){const xx=routeOffset(d,x),yaw=Math.atan2(routeOffset(d+.5,x)-routeOffset(d-.5,x),1);b.box(2.5,.14,.26,xx,.20,d,[.39,.32,.24],c,yaw);}
   if(k%2===1){b.box(2.1,1.05,len,x-2.6,.525,s.z,[.48,.49,.50],c);b.box(.15,.04,len,x-1.65,1.07,s.z,[.9,.74,.18],MAT.paint);
     for(let z=s.z-len/2+8;z<s.z+len/2;z+=18){b.cyl(.10,.12,4.6,x-2.6,3.35,z,[.31,.34,.36],MAT.steel);b.box(3.1,.2,17.7,x-2.6,5.65,z,[.19,.26,.32],MAT.paint);}}
  }
@@ -6338,30 +6338,30 @@ routeStation=function(index){const s=oldStationFactory(index),r=rnd((index+90000
 function setNoseStyle(name){const v=curVeh();if(!v)return;v.noseStyle=name;if($('noseStyle'))$('noseStyle').value=name;v.paintStyle={CRH380A:'#1c5597',CR400AF:'#b71c36',CR400BF:'#c79835',CRH2A:'#2671bd'}[name];if(cabType(v)!=='highspeed'){const cab=PARTS.find(p=>p.arch==='nose');if(cab)v.cab=cab.id;}TRAIN.dirty=true;renderAll();}
 
 function makeTown(index){const r=rnd((index+200000)*883),b=new Buf(),z0=index*WORLD.trackLen;const dense=index%4===0,count=dense?48:8+Math.floor(r()*12),side=r()>.5?1:-1;
- for(let i=0;i<count;i++){const x=side*(28+(i%6)*15),z=(Math.floor(i/6)-3)*23+(r()-.5)*8,h=dense?6+r()*14:3+r()*5,c=[.40+r()*.18,.40+r()*.12,.36+r()*.11];b.box(9,h,13,x,h/2,z,c,{metal:0,rough:.9});b.box(10,.30,14,x,h+.15,z,[.22,.26,.28],MAT.paint);for(let y=2;y<h-1;y+=2.8)for(const dz of [-4,0,4])b.box(.055,1.15,1.4,x-side*4.54,y,z+dz,[.10,.24,.32],{metal:.2,rough:.2});}
- b.box(8,.045,260,side*20,.03,0,[.18,.19,.20],{metal:0,rough:.95});const m=R.makeMerged(b.v,b.i,false);m.model=M4.trans(0,0,z0);return m;}
-function makeTrafficTrain(style='CR400AF'){
- const vehicles=Object.values(STATE.vehicles),head=vehicles.find(v=>cabType(v)==='highspeed'),coach=vehicles.find(v=>cabType(v)==='coach');if(!head)return null;
- const merged=new Buf(),cutaway=ENV.cutaway;ENV.cutaway=false;let offset=0;
- try{for(let i=0;i<4;i++){const v=JSON.parse(JSON.stringify(i===0||i===3?head:(coach||head)));if(i===0||i===3){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36',CR400BF:'#c79835',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}const built=buildVehicle(v),model=M4.trs(0,0,-offset,0,i===3?Math.PI:0,0);merged.merge(built.buf,model);for(const p of built.pantos||[])merged.merge(p.buf,model);offset+=built.len+.6;}}
+ for(let i=0;i<count;i++){const x=side*(120+(i%6)*15),z=(Math.floor(i/6)-3)*23+(r()-.5)*8,h=dense?6+r()*14:3+r()*5,c=[.40+r()*.18,.40+r()*.12,.36+r()*.11];b.box(9,h,13,x,h/2,z,c,{metal:0,rough:.9});b.box(10,.30,14,x,h+.15,z,[.22,.26,.28],MAT.paint);for(let y=2;y<h-1;y+=2.8)for(const dz of [-4,0,4])b.box(.055,1.15,1.4,x-side*4.54,y,z+dz,[.10,.24,.32],{metal:.2,rough:.2});}
+ b.box(8,.045,260,side*108,.03,0,[.18,.19,.20],{metal:0,rough:.95});const m=R.makeMerged(b.v,b.i,false);m.model=M4.trans(0,0,z0);return m;}
+function makeTrafficTrain(style='CR400AF',count=8){count=clamp(Math.round(count),3,16);
+ const vehicles=Object.values(STATE.vehicles),head=vehicles.find(v=>cabType(v)==='highspeed'),coach=vehicles.find(v=>v.emuCoach);if(!head)return null;
+ const merged=new Buf(),cutaway=ENV.cutaway;ENV.cutaway=false;let offset=0,previousLength=0;
+ try{for(let i=0;i<count;i++){const v=JSON.parse(JSON.stringify(i===0||i===count-1?head:(coach||head)));if(i===0||i===count-1){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36',CR400BF:'#c79835',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}const built=buildVehicle(v);if(i)offset+=(previousLength+built.len)/2+.6;previousLength=built.len;const model=M4.trs(0,0,-offset,0,i===count-1?Math.PI:0,0);merged.merge(built.buf,model);for(const p of built.pantos||[])merged.merge(p.buf,model);}}
  finally{ENV.cutaway=cutaway;}
- const mesh=R.makeMerged(merged.v,merged.i,false);mesh.detailVertices=merged.v.length/13;return mesh;
+ const mesh=R.makeMerged(merged.v,merged.i,false);mesh.trainLength=offset+previousLength;mesh.carCount=count;mesh.detailVertices=merged.v.length/13;return mesh;
 }
 const dispatchStream=updateStream;
 updateStream=function(){const cell=Math.floor((STATE.mode==='drive'?STATE.trainZ:0)/6000);ROUTE.stations=Array.from({length:7},(_,i)=>routeStation(cell+i-3));const s=nextStation(),time=STATE.time,dt=Math.max(0,Math.min(.2,time-OPER.clock));OPER.clock=time;
  if(!OPER.moving||OPER.moving.some(t=>Math.abs(t.z-STATE.trainZ)>9000))OPER.moving=[{x:-5.2,z:STATE.trainZ+2500,dir:-1,name:'对向列车',speed:32},{x:0,z:STATE.trainZ+1900,dir:1,name:'前行 AA 次',speed:18}];
  for(const t of OPER.moving){const waiting=t.dir<0&&OPER.priority&&s&&Math.abs(t.z-s.z)<260&&Math.abs(STATE.trainZ-s.z)<1800;t.z+=(waiting?0:t.speed)*dt*t.dir;if(t.z<STATE.trainZ-1600)t.z=STATE.trainZ+(t.dir<0?3800:6200);}
  OPER.traffic=[...OPER.moving];OPER.reason='';OPER.stopZ=null;
- const leading=OPER.moving.find(t=>t.dir===1),gap=leading.z-STATE.trainZ;
- if(gap>0&&gap<1400){OPER.reason='前方闭塞区间有车';OPER.stopZ=leading.z-180;}
+ const leading=OPER.moving.find(t=>t.dir===1),gap=(leading?trafficExtent(leading)[0]:Infinity)-STATE.trainZ-TRAIN.totalLen/2;
+ if(gap>0&&gap<1400){OPER.reason='前方闭塞区间有车';OPER.stopZ=trafficExtent(leading)[0]-180;}
  if(s&&s.z-STATE.trainZ<1800&&s.z>STATE.trainZ){if(s.index%7===1&&time%100<35){OPER.reason='站前线路检修';OPER.stopZ=s.z-800;}if(s.index%5===2&&!OPER.priority&&time%90<28){OPER.reason='等待对向标杆列车通过咽喉';OPER.stopZ=s.z-800;}}
- for(const station of ROUTE.stations)if(Math.abs(station.z-STATE.trainZ)<2800)OPER.traffic.push({x:station.side*5.2,z:station.z-60,dir:1,name:'站内停靠 AA 次'});
+ for(const station of ROUTE.stations)if(Math.abs(station.z-STATE.trainZ)<2800)OPER.traffic.push({x:station.side*5.2,z:station.z+(OPER.trafficModels?.[2]?.trainLength||100)/2-13,dir:1,name:'站内停靠 AA 次'});
  dispatchStream();const z=R.state.target[2],tile=Math.round(z/WORLD.trackLen);for(const[i,m]of OPER.towns)if(Math.abs(i-tile)>2){R.freeMesh(m);OPER.towns.delete(i);}for(let i=tile-1;i<=tile+1;i++)if(!OPER.towns.has(i))OPER.towns.set(i,makeTown(i));
  const vehicleLimit=PHYS.stats?.vmax||OPER.limit,limit=Math.min(OPER.limit,vehicleLimit);if(STREAM.atp&&STATE.mode==='drive'&&Math.abs(STATE.speed)*3.6>limit+.5){if(performance.now()-OPER.lastWarning>5500){OPER.lastWarning=performance.now();speakATP('超速，超速，请减速。当前限速'+Math.round(limit)+'公里。');}if(!STATE.creative){STATE.throttle=0;STATE.brake=Math.max(.65,STATE.brake);}}
  if($('dispatchStatus'))$('dispatchStatus').textContent=(s?s.name+' · '+s.tracks+'道 · ': '')+(OPER.reason?'红灯：'+OPER.reason:'绿灯：区间空闲')+(STREAM.route?' · 已锁闭 '+STREAM.route.track+'道':'');
 };
 const streamWorld=drawWorld;
-drawWorld=function(){streamWorld();for(const m of OPER.towns.values())R.draw(m,m.model);if(!OPER.trafficModels&&Object.values(STATE.vehicles).some(v=>cabType(v)==='highspeed'))OPER.trafficModels=['CR400AF','CR400BF','CRH380A'].map(makeTrafficTrain);if(OPER.trafficModels)for(const t of OPER.traffic)if(Math.abs(t.z-STATE.trainZ)<2600)R.draw(OPER.trafficModels[t.dir<0?0:t.name.includes('停靠')?2:1],M4.trs(t.x,0,t.z,0,t.dir<0?Math.PI:0,0));
+drawWorld=function(){streamWorld();for(const m of OPER.towns.values())R.draw(m,m.model);if(!OPER.trafficModels&&Object.values(STATE.vehicles).some(v=>cabType(v)==='highspeed'))OPER.trafficModels=['CR400AF','CR400BF','CRH380A'].map((style,i)=>makeTrafficTrain(style,[3,7,11][i]+Math.floor(Math.random()*[4,4,6][i])));if(OPER.trafficModels)for(const t of OPER.traffic)if(Math.abs(t.z-STATE.trainZ)<2600)R.draw(OPER.trafficModels[t.dir<0?0:t.name.includes('停靠')?2:1],M4.trs(t.x,0,t.z,0,t.dir<0?Math.PI:0,0));
  const z=R.state.target[2],tile=Math.round(z/WORLD.trackLen);
  if(STREAM.pole)for(let i=Math.floor(z/1200)-1;i<=Math.floor(z/1200)+2;i++)for(const opposing of [false,true]){const sz=i*1200,x=opposing?-8:2.8,blocked=opposing?OPER.priority&&Math.abs(sz-STATE.trainZ)<1200:OPER.stopZ!=null&&sz>STATE.trainZ&&sz<OPER.stopZ+1200;R.draw(STREAM.pole,M4.trans(x,1.9,sz));R.draw(STREAM.signalHead,M4.trans(x,4,sz));R.draw(blocked?STREAM.red:STREAM.green,M4.trans(x,4,sz-.17));}
  if(OPER.secondTrack)for(let i=tile-1;i<=tile+1;i++)R.draw(OPER.secondTrack,M4.trans(-5.2,0,i*WORLD.trackLen));
@@ -6373,7 +6373,7 @@ initEnvironmentUI=function(){networkUI();const track=$('dispatchTrack');track.in
 };
 
 // One driving toolbar; workshop controls stay in the workshop.
-function seasonalWeather(month,block){const season=month===12||month<=2?'冬':month<=5?'春':month<=8?'夏':'秋';const pools={冬:['晴','多云','大雪','大雪','多云','晴'],春:['多云','小雨','晴','小雨','大雾','晴'],夏:['晴','多云','大雨','小雨','晴','多云'],秋:['晴','多云','小雨','晴','大雾','多云']};const r=rnd(Math.imul(month*911+block*197+STATE.runs*31,1597334677));r();r();return {season,weather:pools[season][Math.floor(r()*pools[season].length)]};}
+function seasonalWeather(month,block){const season=month===12||month<=2?'冬':month<=5?'春':month<=8?'夏':'秋';const pools={冬:['晴','多云','大雪','大雪','多云','晴'],春:['多云','小雨','晴','小雨','多云','晴'],夏:['晴','多云','大雨','小雨','晴','多云'],秋:['晴','多云','小雨','晴','多云','多云']};const r=rnd(Math.imul(month*911+block*197+STATE.runs*31,1597334677));r();r();return {season,weather:pools[season][Math.floor(r()*pools[season].length)]};}
 const cleanDrive=goDrive;
 goDrive=function(){OPER.priority=Math.random()<.30;OPER.moving=null;STREAM.route=null;STREAM.request=null;ENV.previewZ=null;cleanDrive();toast('调度分配：'+(OPER.priority?'标杆列车，优先办理会车':'普通列车，服从调度避让'));};
 const cleanEnvironment=updateEnvironment;
@@ -6393,12 +6393,40 @@ initEnvironmentUI=function(){cleanUI();
  const strip=$('dispatchTrack').parentElement;strip.className='dispatchStrip';const status=$('dispatchStatus'),track=$('dispatchTrack'),request=[...strip.querySelectorAll('button')].find(b=>b.textContent==='申请进站股道');strip.replaceChildren(status,track,request);request.textContent='申请进路';
  const button=(text,fn,parent=strip)=>{const b=document.createElement('button');b.className='btn';b.textContent=text;b.onclick=fn;parent.appendChild(b);return b;};
  for(const [id,title,field]of [['drivePower','牵引','throttle'],['driveBrake','制动','brake']]){const label=document.createElement('label');label.textContent=title+' ';const input=document.createElement('input');input.type='range';input.id=id;input.min=0;input.max=1;input.step=.05;input.value=0;input.oninput=()=>{STATE[field]=Number(input.value);};label.appendChild(input);strip.appendChild(label);}
- const direction=document.createElement('select');direction.title='换向';for(const [name,value]of [['前进',1],['中立',0],['后退',-1]])direction.add(new Option(name,value));direction.onchange=()=>{setDirection(Number(direction.value));direction.value=CONTROL.direction;};strip.appendChild(direction);
+ const direction=document.createElement('select');direction.id='driveDirection';direction.setAttribute('aria-label','换向：前进、中立、后退（R/N）');direction.title='换向（停车后操作，R 切换前后 / N 中立）';for(const [name,value]of [['前进',1],['中立',0],['后退',-1]])direction.add(new Option('换向：'+name,value));direction.onchange=()=>{setDirection(Number(direction.value));direction.value=CONTROL.direction;};strip.appendChild(direction);
  button('紧急制动',()=>{STATE.throttle=0;STATE.brake=1;}).classList.add('dan');button('灯光',toggleHeadlights);
  const horn=document.createElement('select');horn.title='风笛';for(const [name,value]of [['风笛…',''],['高音风笛','high'],['低音风笛','low'],['中音风笛','mid'],['电笛','electric']])horn.add(new Option(name,value));horn.onchange=()=>{if(horn.value==='high'||horn.value==='low')airHorn(horn.value==='high');else if(horn.value){unlockAudio();beep(horn.value==='mid'?330:700,1.2,'triangle',.14);}horn.value='';};strip.appendChild(horn);
  const equipment=document.createElement('details');equipment.innerHTML='<summary>设备</summary><div></div>';strip.appendChild(equipment);const options=equipment.lastElementChild;button('受电弓升／降',togglePanto,options);button('切换视角',cycleCam,options);button('音乐开关',()=>{unlockAudio();toggleMusic();},options);button('ATP 开关',()=>{STREAM.atp=!STREAM.atp;toast('ATP '+(STREAM.atp?'开启':'关闭'));},options);const label=document.createElement('span');label.id='seasonLabel';label.style.cssText='margin-left:auto;color:#a9bfce';strip.appendChild(label);
 };
 
+// Rated EMU equipment is registered separately; conventional vehicles retain their ratings.
+function registerEMUEquipment(){if(BYID.EMU_COACH_350)return;const source=PARTS.find(p=>/25G 型空调客车车体/.test(p.name));if(!source)return;const part=JSON.parse(JSON.stringify(source));part.id='EMU_COACH_350';part.name='CR400 高速动车组中间车体（350 km/h）';part.desc='配套高速客室，标准轨双转向架，适用于 350 km/h 动车组。';part.st={...part.st,len:25,vmax:350};PARTS.push(part);BYID[part.id]=part;}
+function ratedEMUBogies(bogies){return JSON.parse(JSON.stringify(bogies)).map(b=>{for(const slot of ['frame','wheels','motors','brakes']){const upgrade=id=>{const p=BYID[id];if(!p||!p.st.vmax||p.st.vmax>=350)return id;const key='EMU350_'+id;if(!BYID[key]){const q=JSON.parse(JSON.stringify(p));q.id=key;q.name='350级 '+q.name;q.st.vmax=350;PARTS.push(q);BYID[key]=q;}return key;};b[slot]=Array.isArray(b[slot])?b[slot].map(upgrade):upgrade(b[slot]);}return b;});}
+function configureEMUCoach(v,head){const identity={id:v.id};Object.assign(v,JSON.parse(JSON.stringify(head)),identity);v.name='CR400 高速中间车 · 350';v.emuCoach=true;v.kind='car';v.body='EMU_COACH_350';v.cab=null;delete v.noseStyle;delete v.paintStyle;v.panto=null;v.pantos=[];v.power=[];v.exterior=[];v.bogies=ratedEMUBogies(head.bogies);return v;}
+function ensureEMUConsist(){registerEMUEquipment();const head=Object.values(STATE.vehicles).find(v=>!v.emuCoach&&cabType(v)==='highspeed');if(!head)return;head.bogies=ratedEMUBogies(head.bogies);if(!head.noseStyle){head.noseStyle='CR400AF';head.paintStyle='#b71c36';}if(STATE.consist[0]===head.id)for(const id of STATE.consist.slice(1)){const v=STATE.vehicles[id];if(v&&/^坎巴拉 25[GD]/.test(v.name))configureEMUCoach(v,head);}if(!Object.values(STATE.vehicles).some(v=>v.emuCoach))configureEMUCoach(newVeh('car'),head);TRAIN.dirty=true;PHYS.stats=null;}
+const emuUI=initEnvironmentUI;
+initEnvironmentUI=function(){emuUI();ensureEMUConsist();const settings=document.querySelector('.workshopTools details');const add=document.createElement('button');add.className='btn';add.textContent='添加 350 高铁车厢';add.onclick=()=>{const head=Object.values(STATE.vehicles).find(v=>!v.emuCoach&&cabType(v)==='highspeed');if(!head){toast('请先添加高速头车。','warn');return;}const v=configureEMUCoach(newVeh('car'),head);STATE.consist.push(v.id);TRAIN.dirty=true;PHYS.stats=null;renderAll();};settings.appendChild(add);OPER.fireMesh=R.makeMesh(geoSphere(1,12,8),[1,.22,.015],{metal:0,rough:1,emis:3});OPER.carMesh=R.makeMesh(geoBox(1.8,1.2,4),[.24,.38,.58],MAT.paint);};
+const emuDeparture=goDrive;
+goDrive=function(){ensureEMUConsist();emuDeparture();if(OPER.trafficModels){OPER.trafficModels.forEach(m=>R.freeMesh(m));OPER.trafficModels=null;}OPER.previousPlayerZ=STATE.trainZ;OPER.incident=null;OPER.incidentSlot=null;OPER.collision=null;};
+function trafficIndex(t){return t.dir<0?0:t.name.includes('停靠')?2:1;}
+function trafficExtent(t){const m=OPER.trafficModels?.[trafficIndex(t)],length=m?.trainLength||100;return t.dir<0?[t.z-13,t.z+length-13]:[t.z-length+13,t.z+13];}
+function detectTrainCollision(){if(STATE.mode!=='drive'||STATE.crashed)return;const previous=OPER.previousPlayerZ??STATE.trainZ,continuous=Math.abs(previous-STATE.trainZ)<300;
+ for(const t of OPER.traffic){const extent=trafficExtent(t),playerHalf=TRAIN.totalLen/2;for(const c of TRAIN.cars){const cz=STATE.trainZ-playerHalf+c.z,px=stationPath(cz),tx=t.x;if(Math.abs(px-tx)>2.8)continue;const prior=continuous?cz+previous-STATE.trainZ:cz;const lo=Math.min(prior,cz)-c.len/2,hi=Math.max(prior,cz)+c.len/2;if(hi>extent[0]&&lo<extent[1]){OPER.collision={z:cz,x:px,time:performance.now()};STATE.throttle=0;STATE.brake=1;fail('collision','列车碰撞脱轨','与'+t.name+'碰撞。请遵守调度命令和闭塞信号。');closeModal('modalFail');setTimeout(()=>openModal('modalFail'),1100);OPER.previousPlayerZ=STATE.trainZ;return;}}}OPER.previousPlayerZ=STATE.trainZ;
+}
+function dispatchIncident(){if(STATE.mode!=='drive'||STATE.crashed)return;const slot=Math.floor(STATE.time/100);if(slot>0&&slot!==OPER.incidentSlot){OPER.incidentSlot=slot;const r=rnd(Math.imul(slot+STATE.runs*113,1597334677));r();const n=Math.floor(r()*3);const events=[{message:'前方接触网发现异物，停车待命，禁止越过防护信号。',stop:true,limit:0},{message:'前方线路临时检查，限速八十公里通过，注意运行。',stop:false,limit:80},{message:'前方列车临时停车，请停车等待调度通知。',stop:true,limit:0}];OPER.incident={...events[n],until:STATE.time+35,z:STATE.trainZ+900};speakATP('调度命令：'+OPER.incident.message);}
+ const e=OPER.incident;if(e&&STATE.time>=e.until){OPER.incident=null;speakATP('调度通知：前方检查完毕，临时限制解除，按信号运行。');}else if(e){if(e.stop){OPER.reason=e.message;OPER.stopZ=e.z;}if(STREAM.atp&&!STATE.creative){const limit=e.stop?Math.sqrt(Math.max(0,e.z-STATE.trainZ-TRAIN.totalLen/2)*1.1)*3.6:e.limit;if(Math.abs(STATE.speed)*3.6>limit){STATE.throttle=0;STATE.brake=Math.max(STATE.brake,.8);}}}}
+const collisionEnvironment=updateEnvironment;
+updateEnvironment=function(dt){collisionEnvironment(dt);dispatchIncident();detectTrainCollision();const d=$('driveDirection');if(d&&document.activeElement!==d)d.value=CONTROL.direction;};
+const roadStation=makeStreamingStation;
+makeStreamingStation=function(s){const mesh=roadStation(s),b=new Buf(),x=-s.side*42,len=s.size===2?480:280;b.box(8,.07,len,x,.05,0,[.16,.18,.20],{metal:0,rough:1});for(let z=-len/2;z<len/2;z+=12)b.box(.16,.015,5,x,.095,z,[.9,.87,.68],MAT.paint);b.box(2,.2,len,x+s.side*5,.1,0,[.49,.50,.51],MAT.paint);mesh.roadMesh=R.makeMerged(b.v,b.i,false);mesh.roadMesh.model=M4.trans(0,0,s.z);return mesh;};
+const freeMeshWithRoad=R.freeMesh.bind(R);R.freeMesh=function(m){if(m?.roadMesh)freeMeshWithRoad(m.roadMesh);return freeMeshWithRoad(m);};
+const collisionWorld=drawWorld;
+drawWorld=function(){collisionWorld();for(const[index,m]of STREAM.stations){const s=routeStation(index);if(m.roadMesh)R.draw(m.roadMesh,m.roadMesh.model);if(OPER.carMesh)for(let i=0;i<3;i++){const len=s.size===2?480:280,z=s.z-len/2+((STATE.time*(9+i*2)+i*83)%len);R.draw(OPER.carMesh,M4.trans(-s.side*42+(i%2?2:-2),.8,z));}}
+ if(OPER.collision&&OPER.fireMesh){const age=(performance.now()-OPER.collision.time)/1000;if(age<4)for(let i=0;i<9;i++){const c=OPER.collision,scale=(1-age/4)*(1+i%3);R.draw(OPER.fireMesh,M4.trs(c.x+Math.sin(i*4)*2,1+age*2+(i%3),c.z+Math.cos(i*3)*3,0,0,0,scale,scale,scale));}}
+};
+
+const emuSample=autoSample;autoSample=function(){emuSample();ensureEMUConsist();renderAll();};
+const emuLoad=loadGame;loadGame=function(){emuLoad();ensureEMUConsist();renderAll();};
 function boot(){
   if(!R.ok){
     $('loading').innerHTML='';

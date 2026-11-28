@@ -69,3 +69,9 @@ Dispatch randomly assigns ordinary or priority service at departure. Route reque
 Weather follows the calendar season automatically, with a weather interval every four simulated minutes and a calendar month every two simulated hours. Station layouts vary by location, including left/right arrangements and 13/16-track hubs with overhead concourses. Terrain, stations and towns stream around unbounded world coordinates.
 
 `npm run test:network` covers model/paint variants, level nose undersides, station variety, signal causes, route occupancy, ATP, seasonal weather and the compact driving UI.
+
+The default EMU consist now uses dedicated 350 km/h intermediate coaches and separately registered 350-rated running gear. Existing default 25G coaches behind the EMU are migrated; other conventional stock keeps its original ratings. Add further EMU coaches from workshop settings. AI traffic uses detailed EMU stock in randomly chosen 3–16-car formations.
+
+Train collisions trigger debris, fire, derailment movement and mission failure. Dispatch issues timed local incidents (catenary obstruction, temporary speed restriction or a stopped train), followed by release instructions. These remain simplified game events. Seasonal weather no longer generates dense fog. Station approaches include sleepers, station roads have animated cars, and town buildings are kept outside station track fans.
+
+Run `npm run test:operations` for EMU ratings, consist lengths, individual track occupancy, reverser, weather, incidents and collision checks.
