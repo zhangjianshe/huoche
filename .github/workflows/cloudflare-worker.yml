@@ -87,7 +87,16 @@ jobs:
       - name: 校验下载的产物
         run: node release/verify-artifact.mjs
       - name: 将已验证产物发布到 Cloudflare
-        run: npx --yes wrangler@4.169.1 deploy --config release/wrangler.jsonc
+        shell: bash
+        run: |
+          set +e
+          npx --yes wrangler@4.169.1 deploy --config release/wrangler.jsonc 2>&1 | tee cloudflare-deploy.log
+          result=${PIPESTATUS[0]}
+          set -e
+          if [[ "$result" -ne 0 ]]; then
+            node -e "const fs=require('fs');let text=fs.readFileSync('cloudflare-deploy.log','utf8').replace(/\x1b\[[0-9;]*m/g,'');for(const key of ['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID'])if(process.env[key])text=text.split(process.env[key]).join('***');const detail=text.split('\n').filter(Boolean).slice(-45).join('\n').replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error title=Cloudflare 发布详情::'+detail);"
+            exit "$result"
+          fi
       - name: 验证线上版本
         shell: bash
         run: |
