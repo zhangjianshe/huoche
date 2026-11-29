@@ -143,3 +143,11 @@ Revised BF length and section proportions, separated its long dark forehead from
 ## CR400BF-Z: 1.4.9
 
 Adds a separate CR400BF-Z selection with its own nose sections, silver body, broad dark forehead, inset curved windscreen, single wiper, paired upper/lower light clusters and red/yellow ribbon paint. A workshop trial button applies the model to both driving ends and matching paint to the EMU coaches. Surface details use numerical shell normals instead of a fixed upward displacement. Front and side reference photographs are from the [Xi'an railway depot report](https://www.thepaper.cn/newsDetail_forward_25929708); photographs are not bundled. This is an authored model based on photographs, not verified engineering CAD.
+
+## Railway network: 1.5.0
+
+The double-track route now follows a shared curved centerline in the main shader, shadow pass and camera. Long rails, ballast, wires and highways use short segments; the deformation uses bounded phases across floating-origin changes. Streamed junctions add a dispatch-selectable loop connection, freight loops, sidings and crossover geometry. Request track 3 or above before reaching the junction approach to select the connecting line; otherwise the train keeps the main route. Points lock when approached, late conflicting changes are rejected, and the connecting line is limited to 60 km/h. This remains a compact game interlocking, not a complete railway signalling simulation.
+
+Level crossings are on the slower branch rather than the high-speed running tracks. Boom gates close on approach and open after the train clears; local road vehicles wait for an open gate. Roads cross the main line on a bridge with approach embankments. New building generation reserves clearance around these roads. Junction geometry and its moving parts stream out behind the train. BF-Z glazing and cheek lamp positions were also refined.
+
+`npm run test:railway` checks WebGL startup, curved-origin continuity, dispatch branch selection, connected endpoints, approach/tail gate protection, mainline fallback and bounded streaming.
