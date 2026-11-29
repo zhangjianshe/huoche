@@ -135,3 +135,7 @@ CR400BF and CRH380A now have separate sampled nose sections, windscreen layouts,
 CR400AF, CR400BF and CRH380A now use individually shaped, closed ellipsoidal front caps rather than cut-off nose sections. Windshields follow the curved shell with two inset panes; BF cab side windows and gold cheek panels have separate layered surfaces. The nose shell now contains its own underside, removing the projecting tray below the front. Shell winding and outward normals were corrected. Reference images inform the proportions; these are authored interpretations rather than licensed CAD models.
 
 `npm run test:noses` checks closed front tips, distinct model profiles, finite geometry and outward roof normals, and renders front, side and three-quarter views for each of the three types.
+
+## Nose detail pass: 1.4.8
+
+Revised BF length and section proportions, separated its long dark forehead from the glazed windshield, reshaped the cab side window and gold surround, and tapered the paint stripes before the nose tip. The closed front coupler cover now has a thin joint around its cap instead of an underside patch. Section interpolation reaches the terminal cap with a level tangent. These models remain photo-guided interpretations; exact engineering geometry is not available.
