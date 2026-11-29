@@ -2,6 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "huoche",
   "compatibility_date": "2025-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "huoche.mapway.cn", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./public"
   }

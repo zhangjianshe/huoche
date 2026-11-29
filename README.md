@@ -183,3 +183,24 @@ Offline dictionaries cover Simplified/Traditional Chinese, English, German, Fren
 Graphics now offer Low/High/Ultra/Cinematic/Extreme, with independent shadows and view distance. Extreme enables 3x render scaling (within WebGL dimensions and a 100-million-pixel ceiling), 448x224 nose sections, 600 trees per forest chunk, nine sky noise octaves, an 8192 shadow map and up to 81 shadow samples. Distance controls streamed visibility and far clipping. Actual resolution and shadow allocations respect device limits. FPS uses wall time, independent of pause or simulation speed. These settings have not been benchmarked on an RTX 5090 and do not promise a particular GPU utilization.
 
 npm run test:localization checks foreign-language menus, translated in-game text and part names, Traditional Chinese, graphics controls and branch deck coverage. npm run test:menu covers menu/slots/arrival and camera-scene rendering.
+
+## 1.8.0：地面车站、跨海区段与输入设置
+
+小站站内及两端平直段固定为地面高度，联络线通过平滑纵坡下降入站；撤销通过抬高小站来补救的处理。跨海区段使用连续海面，增加海上桥段、海底隧道和带集装箱、岸吊及货船的港口。车轮中心按轨顶加轮径半径安装，构架、悬挂和轮对共用轴距坐标；高铁前转向架与车体安装点重新对齐。
+
+语言更新在浏览器绘制前完成，避免动态界面先显示源文再显示译文。设置按语言与调度语音、画面与模型、整体亮度、声音、按键分组。键位支持单键和组合键、冲突交换与恢复默认。调度仅选择匹配当前语言的本机语音，没有匹配语音时保留翻译后的文字提示。
+
+语言列表共 50 项，目前 30 项译文完整并可选；其余因翻译服务限流暂时禁用并标注待完成。状态见 resources/locale-status.json。机器译文仍需专业术语校对。
+
+## GitHub Actions 发布到 huoche.mapway.cn
+
+工作流：`.github/workflows/cloudflare-worker.yml`。推送 main、v* 标签、发布 Release 或手动运行都会先检查、运行浏览器测试，生成 `huoche-worker-提交哈希` 构建产物，再从同一产物部署到 Cloudflare Worker `huoche`。PR 只构建，不发布。产物仅包含公开游戏页面、版本清单、图标与响应头；本机音乐和桌面配置不在发布包内。
+
+在仓库 Settings → Secrets and variables → Actions 配置：
+
+- `CLOUDFLARE_API_TOKEN`：使用 Cloudflare 的 Edit Cloudflare Workers API token 模板，并授权 mapway.cn 所在账户和区域。
+- `CLOUDFLARE_ACCOUNT_ID`：该 Cloudflare 账户的 Account ID。
+
+`mapway.cn` 需要处于对应 Cloudflare 账户管理之下。`wrangler.jsonc` 使用 [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) 绑定 `huoche.mapway.cn`。GitHub Actions 会在部署后核对线上 version.json 的版本及内容哈希。配置 Secrets 后可在 Actions 重新运行工作流。
+
+本地构建：`npm run build:worker`。输出 `dist/worker`。依赖由 package-lock.json 锁定。`npm run test:update` 检查车轮、地面站、跨海连续性、调度语言、界面刷新和按键绑定。

@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+const base=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(base,'..'),out=path.join(root,'dist','worker');
+const files=['index.html','version.json','favicon.ico','_headers','.assetsignore'];
+fs.mkdirSync(path.join(out,'public'),{recursive:true});
+for(const name of files)fs.copyFileSync(path.join(root,'public',name),path.join(out,'public',name));
+fs.copyFileSync(path.join(root,'wrangler.jsonc'),path.join(out,'wrangler.jsonc'));
+const version=JSON.parse(fs.readFileSync(path.join(out,'public','version.json'),'utf8'));
+if(fs.statSync(path.join(out,'public','index.html')).size>25*1024*1024)throw Error('Game HTML exceeds the Cloudflare asset limit');
+const sha=crypto.createHash('sha256').update(fs.readFileSync(path.join(out,'public','index.html'),'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')).digest('hex');
+if(sha!==version.contentSha256)throw Error('Release hash mismatch');
+fs.writeFileSync(path.join(out,'deployment.json'),JSON.stringify({version:version.version,contentSha256:sha,commit:process.env.GITHUB_SHA||null,domain:'huoche.mapway.cn'},null,2)+'\n');
+fs.copyFileSync(path.join(root,'scripts','verify-worker-artifact.mjs'),path.join(out,'verify-artifact.mjs'));
+console.log(`已生成 Worker 产物：${out}，版本 ${version.version}`);

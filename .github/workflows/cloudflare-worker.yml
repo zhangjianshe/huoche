@@ -1,0 +1,105 @@
+name: 构建游戏并发布到 Cloudflare Worker
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 检查并生成发布产物
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 设置 Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: 安装锁定依赖
+        run: npm ci
+      - name: 校验游戏与版本哈希
+        run: npm run check
+      - name: 安装测试浏览器
+        run: npx playwright install --with-deps chromium
+      - name: 检查海面、地面小站、轮组和按键
+        run: npm run test:update
+      - name: 检查多语言和画质设置
+        run: npm run test:localization
+      - name: 打包 Cloudflare Worker 产物
+        run: npm run build:worker
+      - name: 检查 Worker 发布配置
+        run: npx wrangler deploy --dry-run --config dist/worker/wrangler.jsonc
+      - name: 上传可下载的发布产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: huoche-worker-${{ github.sha }}
+          path: dist/worker/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  deploy:
+    name: 发布到 huoche.mapway.cn
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: cloudflare-production
+      url: https://huoche.mapway.cn
+    concurrency:
+      group: cloudflare-huoche-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: 检查 Cloudflare 发布凭据
+        shell: bash
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::请先在仓库 Actions Secrets 中设置 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID，然后重新运行此工作流。"
+            exit 1
+          fi
+      - name: 设置 Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 下载本次构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: huoche-worker-${{ github.sha }}
+          path: release
+      - name: 校验下载的产物
+        run: node release/verify-artifact.mjs
+      - name: 将已验证产物发布到 Cloudflare
+        run: npx --yes wrangler@4.169.1 deploy --config release/wrangler.jsonc
+      - name: 验证线上版本
+        shell: bash
+        run: |
+          expected=$(node -p "JSON.parse(require('fs').readFileSync('release/public/version.json','utf8')).version")
+          for attempt in {1..12}; do
+            if curl --connect-timeout 10 --max-time 20 --fail --silent --show-error "https://huoche.mapway.cn/version.json?deployment=${GITHUB_SHA}" -o deployed-version.json; then
+              if node -e "const fs=require('fs');const local=JSON.parse(fs.readFileSync('release/public/version.json'));const live=JSON.parse(fs.readFileSync('deployed-version.json'));if(local.version!==live.version||local.contentSha256!==live.contentSha256)process.exit(1);"; then
+                echo "已发布 ${expected}：https://huoche.mapway.cn" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::Worker 已执行发布，但域名版本校验未通过，请检查自定义域名与证书状态。"
+          exit 1
