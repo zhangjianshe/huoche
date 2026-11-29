@@ -1240,9 +1240,9 @@ const BOGIE_FRAME=[
  ['米轨转向架构架','轨距仅 1000 毫米，一切都要按比例缩小，包括安全性冗余。',2,0,'米轨',100,'轻',2.2,22000,'C','narrow'],
  ['宽轨转向架构架','轨距 1520 毫米，横跨亚欧大陆的那一半世界用它。',2,2,'宽轨',160,'中',4.6,38000,'B','wide'],
  ['磁浮导向构架','没有轮对安装座，取而代之的是电磁铁安装座。它不"转"，它"浮"。',0,0,'磁浮',600,'轻',1.8,420000,'A','maglev'],
- ['蒸汽机车导轮转向架','装在动轮前面的小转向架，唯一职责是让巨大的机车不至于在道岔上跳起来。',1,0,'标准轨',80,'轻',1.4,9000,'C','pilot'],
+ ['蒸汽机车导轮转向架','装在动轮前面的小转向架，唯一职责是让巨大的机车不至于在道岔上跳起来。',2,0,'标准轨',80,'轻',1.4,9000,'C','pilot'],
  ['蒸汽机车从轮转向架','装在动轮后面，负责托住那个重得离谱的火箱。',1,0,'标准轨',80,'轻',1.6,9500,'C','trailing'],
- ['蒸汽机车动轮构架（刚性）','没有真正的转向架，动轮直接装在车架上。过弯时靠轮缘和钢轨互相说服。',2,0,'标准轨',110,'重',9.0,26000,'C','rigid'],
+ ['蒸汽机车动轮构架（刚性）','没有真正的转向架，动轮直接装在车架上。过弯时靠轮缘和钢轨互相说服。',3,0,'标准轨',110,'重',9.0,26000,'C','rigid'],
  ['低地板门式构架','中间凹下去的门型结构，让 100% 低地板电车能够直通。',2,0,'标准轨',80,'轻',3.0,58000,'B','lowfloor'],
  ['独立轮对构架','左右车轮不通过车轴连接，各转各的。曲线通过优秀，蛇行稳定性玄学。',2,2,'标准轨',200,'轻',3.1,102000,'A','irw'],
  ['单轴转向架','只有一根轴。轻到极致，也晃到极致。',1,1,'标准轨',120,'轻',1.2,18000,'C','single'],
@@ -3509,7 +3509,7 @@ function vehMass(v){
 function vehLen(v){
   const body=v.body?BYID[v.body]:null;
   let L=body&&body.st.len?body.st.len:20;
-  if(partKind(v)==='steam')L=Math.max(L,18);
+  if(partKind(v)==='steam')L=(v.power||[]).some(id=>BYID[id]&&/煤水车/.test(BYID[id].name))?25:17;
   return L;
 }
 
@@ -3529,7 +3529,7 @@ function checkBogie(b){
       if(nm<f.st.motorSlots) errs.push(`这是动力转向架，需要 ${f.st.motorSlots} 台牵引电机，你装了 ${nm} 台。没有电机的动力转向架，只是一个很重的摆设。`);
     }
     if(!b.primary) errs.push('缺一系悬挂：轮对将直接撞击构架，声音非常清脆，寿命非常短。');
-    const noSec=f.st.load==='超重'||/rigid|maglev/.test(f.prm.style||'');
+    const noSec=f.st.load==='超重'||/rigid|maglev|pilot/.test(f.prm.style||'');
     if(!b.secondary&&ax>0&&!noSec) errs.push('缺二系悬挂：车体直接坐在构架上，乘客的脊椎会代替弹簧工作。');
     if(!(b.brakes||[]).filter(Boolean).length) errs.push('缺制动装置：加速很容易，停下来才是技术活。');
   }
@@ -3537,7 +3537,7 @@ function checkBogie(b){
 }
 function checkVehicle(v){
   const errs=[],warn=[];
-  const kind=partKind(v);
+  const kind=partKind(v);if(kind==='steam')preparePacific(v);
   if(!v.body) warn.push('没装车体，目前是一堆零件在轨道上裸奔。');
   const nb=(v.bogies||[]).filter(b=>b&&(b.frame||(b.wheels&&b.wheels.length))).length;
   if(nb<2&&kind!=='car') errs.push('机车至少要两个转向架，否则它只是一台带发动机的雕塑。');
@@ -5136,10 +5136,10 @@ function autoSample(){
     v.bogies=[
       mkBogie(p=>/蒸汽机车动轮构架（刚性）/.test(p.name),p=>/锻造曲拐轮（蒸汽动轮）/.test(p.name),
         null,p=>/一系圆弹簧组/.test(p.name),null,
-        p=>/踏面铸铁闸瓦制动/.test(p.name),p=>/蒸汽机车连杆机构/.test(p.name),2,0),
+        p=>/踏面铸铁闸瓦制动/.test(p.name),p=>/蒸汽机车连杆机构/.test(p.name),3,0),
       mkBogie(p=>/蒸汽机车导轮转向架/.test(p.name),p=>/带箍车轮（蒸汽用）/.test(p.name),
         null,p=>/一系圆弹簧组/.test(p.name),null,
-        p=>/真空制动机/.test(p.name),null,1,0)
+        p=>/真空制动机/.test(p.name),null,2,0)
     ];
     build.push(v);
   }
@@ -5814,11 +5814,8 @@ function aeroProfile(t,style='CRH380A'){return closedNoseProfile(style,clamp(t,0
 
 buildVehicle=function(v){
   twoBogieSlots(v);
-  const type=cabType(v),isBFZ=v.noseStyle==='CR400BF-Z',noseLayout=NOSE_LAYOUT[v.noseStyle||'CRH380A']||NOSE_LAYOUT.CRH380A;if(type==='steam'){
-    const built=ORIGINAL_BUILD_VEHICLE(v),L=built.len;
-    built.modules=buildInstalledModules(built.buf,v,{L,rear:-L/2,join:L/2-2,y0:1.26,y1:3.98,w:BODY_W,col:liveryColor(v),equipmentCenter:0});
-    PANTO_CAPTURE=built.pantos;pantographParts(v).filter(id=>BYID[id].st.bows>0).forEach((id,i,ids)=>buildPantograph(built.buf,0,4.1,componentPositions(ids.length,L*.4)[i],BYID[id].prm.style,1.64));PANTO_CAPTURE=null;return built;
-  }
+  const type=cabType(v),isBFZ=v.noseStyle==='CR400BF-Z',noseLayout=NOSE_LAYOUT[v.noseStyle||'CRH380A']||NOSE_LAYOUT.CRH380A;if(type==='steam')return buildPacificAssembly(v);
+
   const body=BYID[v.body],L=body?.st.len||20,b=new Buf(),pantos=[];PANTO_CAPTURE=pantos;_vehRef=v;
   const hasStructure=!!body||(v.chassis||[]).some(id=>BYID[id]),hasBody=hasStructure||!!BYID[v.skin]||!!BYID[v.cab];
   const w=BODY_W,y0=1.26,h=2.72,y1=y0+h,lv=liveryColor(v),sk=skinMat(v),col=isBFZ?[.68,.71,.74]:v.paintStyle?[.86,.88,.90]:mixc(sk.col,lv,.72),mat={metal:sk.mat.metal,rough:Math.max(.24,sk.mat.rough)};
@@ -6325,7 +6322,7 @@ const STREAM={stations:new Map(),terrain:new Map(),route:null,request:null,lastV
 function routeStation(index){const random=rnd((index+1000000)*719+43),large=((index%3)+3)%3===0;return {index,z:index*6000+3000+(random()-.5)*1400,name:['青岚','云河','松原','海川','新城','山南'][((index%6)+6)%6]+(large?'枢纽站':'站')+' '+(index+1),size:large?2:1,tracks:large?8:4};}
 function speakATP(text){toast('ATP：'+text,'warn');if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}
 function routeConflict(s,track){if(track<1||track>s.tracks)return '本站没有该股道';if(track===2)return '2道由 AA 次占用';if(OPER.incident?.until>STATE.time&&OPER.incident.stop)return OPER.incident.message;for(const t of OPER.moving||[]){if(t.z>s.z-700&&t.z<s.z+650&&t.dir===1&&track===1)return '正线有列车，请改选空闲股道';if(t.z>s.z-500&&t.z<s.z+500&&t.dir<0&&s.side<0&&track>1)return '对向列车正在通过咽喉，请等待';}return '';}
-function requestRoute(){if(STREAM.route&&STATE.trainZ>STREAM.route.z-750&&STATE.trainZ<STREAM.route.z+650){toast("当前进路尚未解锁，请驶出站场后再申请。","warn");return;}const s=nextStation();if(!s)return;const track=Number($('dispatchTrack').value);const conflict=routeConflict(s,track);if(conflict){toast('进路等待：'+conflict,'warn');return;}STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;const blocked=routeConflict(s,track);if(blocked){STREAM.request=null;$('dispatchStatus').textContent='进路等待：'+blocked;return;}STREAM.route={...s,track,x:s.side*(track-1)*5.2};STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
+function requestRoute(){const s=nextStation();if(!s)return;const track=Number($('dispatchTrack').value);const conflict=routeConflict(s,track);if(conflict){toast('进路等待：'+conflict,'warn');return;}STREAM.request={index:s.index,track};$('dispatchStatus').textContent='调度正在办理进路…';setTimeout(()=>{if(!STREAM.request||STREAM.request.index!==s.index)return;const blocked=routeConflict(s,track);if(blocked){STREAM.request=null;$('dispatchStatus').textContent='进路等待：'+blocked;return;}STREAM.transition={started:performance.now(),route:STREAM.route?{...STREAM.route}:null,branch:RAIL_NETWORK.active?{...RAIL_NETWORK.active}:null};STREAM.route={...s,track,x:s.side*(track-1)*5.2};RAIL_NETWORK.decisions.set(s.index,track>=3);RAIL_NETWORK.active=track>=3?railJunction(s.index):null;STREAM.request=null;speakATP(s.name+'，'+track+'道进路已开放，注意进站限速。');},900);}
 function routeOffset(d,x){if(d< -750||d>600)return 0;if(d< -250){const t=(d+750)/500;return x*t*t*(3-2*t);}if(d>250){const t=(d-250)/350;return x*(1-t*t*(3-2*t));}return x;}
 function stationPath(z){const r=STREAM.route;return r?routeOffset(z-r.z,r.x):0;}
 function stationYaw(z){return Math.atan((stationPath(z+1)-stationPath(z-1))/2);}
@@ -6394,11 +6391,11 @@ updateStream=function(){const cell=Math.floor((STATE.mode==='drive'?STATE.trainZ
  OPER.traffic=[...OPER.moving];OPER.reason='';OPER.stopZ=null;
  const leading=OPER.moving.find(t=>t.dir===1),gap=(leading?trafficExtent(leading)[0]:Infinity)-STATE.trainZ-TRAIN.totalLen/2;
  if(gap>0&&gap<1400){OPER.reason='前方闭塞区间有车';OPER.stopZ=trafficExtent(leading)[0]-180;}
- if(s&&s.z-STATE.trainZ<1800&&s.z>STATE.trainZ){if(s.index%7===1&&time%100<35){OPER.reason='站前线路检修';OPER.stopZ=s.z-800;}if(s.index%5===2&&!OPER.priority&&time%90<28){OPER.reason='等待对向标杆列车通过咽喉';OPER.stopZ=s.z-800;}}
+ if(s&&s.z-STATE.trainZ<1800&&s.z>STATE.trainZ){if(s.index%23===9&&time%600<18){OPER.reason='站前线路检修';OPER.stopZ=s.z-800;}if(s.index%19===11&&!OPER.priority&&time%600<16){OPER.reason='等待对向标杆列车通过咽喉';OPER.stopZ=s.z-800;}}
  for(const station of ROUTE.stations)if(Math.abs(station.z-STATE.trainZ)<2800)OPER.traffic.push({x:station.side*5.2,z:station.z+(OPER.trafficModels?.[2]?.trainLength||100)/2-13,dir:1,name:'站内停靠 AA 次'});
  dispatchStream();const z=R.state.target[2],tile=Math.round(z/WORLD.trackLen);for(const[i,m]of OPER.towns)if(Math.abs(i-tile)>5){R.freeMesh(m);OPER.towns.delete(i);}for(let i=tile-4;i<=tile+4;i++)if(!OPER.towns.has(i))OPER.towns.set(i,makeTown(i));
  const vehicleLimit=PHYS.stats?.vmax||OPER.limit,limit=Math.min(OPER.limit,vehicleLimit);if(STREAM.atp&&STATE.mode==='drive'&&Math.abs(STATE.speed)*3.6>limit+.5){if(performance.now()-OPER.lastWarning>5500){OPER.lastWarning=performance.now();speakATP('超速，超速，请减速。当前限速'+Math.round(limit)+'公里。');}if(!STATE.creative){STATE.throttle=0;STATE.brake=Math.max(.65,STATE.brake);}}
- if($('dispatchStatus'))$('dispatchStatus').textContent=(s?s.name+' · '+s.tracks+'道 · ': '')+(OPER.reason?'红灯：'+OPER.reason:'绿灯：区间空闲')+(STREAM.route?' · 已锁闭 '+STREAM.route.track+'道':'');
+ if($('dispatchStatus'))$('dispatchStatus').textContent=(s?s.name+' · '+s.tracks+'道 · ': '')+(OPER.reason?'红灯：'+OPER.reason:'绿灯：区间空闲')+(STREAM.route?' · 已开放 '+STREAM.route.track+'道':'');
 };
 const streamWorld=drawWorld;
 drawWorld=function(){streamWorld();for(const m of OPER.towns.values())R.draw(cityAtDistance(m),m.model);if(!OPER.trafficModels&&Object.values(STATE.vehicles).some(v=>cabType(v)==='highspeed'))OPER.trafficModels=['CR400AF','CR400BF','CRH380A'].map((style,i)=>makeTrafficTrain(style,[3,7,11][i]+Math.floor(Math.random()*[4,4,6][i])));if(OPER.trafficModels)for(const t of OPER.traffic)if(Math.abs(t.z-STATE.trainZ)<5500)R.draw(OPER.trafficModels[t.dir<0?0:t.name.includes('停靠')?2:1],M4.trs(t.x,0,t.z,0,t.dir<0?Math.PI:0,0));
@@ -6453,7 +6450,7 @@ function trafficExtent(t){const m=OPER.trafficModels?.[trafficIndex(t)],length=m
 function detectTrainCollision(){if(STATE.mode!=='drive'||STATE.crashed)return;const previous=OPER.previousPlayerZ??STATE.trainZ,continuous=Math.abs(previous-STATE.trainZ)<300;
  for(const t of OPER.traffic){const extent=trafficExtent(t),playerHalf=TRAIN.totalLen/2;for(const c of TRAIN.cars){const cz=STATE.trainZ-playerHalf+c.z,px=stationPath(cz),tx=t.x;if(Math.abs(px-tx)>2.8)continue;const prior=continuous?cz+previous-STATE.trainZ:cz;const lo=Math.min(prior,cz)-c.len/2,hi=Math.max(prior,cz)+c.len/2;if(hi>extent[0]&&lo<extent[1]){const impact=Math.abs(STATE.speed),contact=STATE.speed>=0?extent[0]-c.len/2-.08:extent[1]+c.len/2+.08;STATE.trainZ+=contact-cz;STATE.speed=0;t.speed=0;OPER.collision={z:contact,x:px,time:performance.now(),vehicle:t,impact};TRAIN.cars.forEach((car,i)=>{car.wreck={x:0,roll:0,yaw:0,vx:(i%2?1:-1)*Math.min(8,impact*.15)/(1+i*.2),omega:(i%2?1:-1)*Math.min(1.4,impact*.025)};});STATE.throttle=0;STATE.brake=1;fail('collision','列车碰撞脱轨','与'+t.name+'碰撞。请遵守调度命令和闭塞信号。');closeModal('modalFail');setTimeout(()=>openModal('modalFail'),1100);OPER.previousPlayerZ=STATE.trainZ;return;}}}OPER.previousPlayerZ=STATE.trainZ;
 }
-function dispatchIncident(){if(STATE.mode!=='drive'||STATE.crashed)return;const slot=Math.floor(STATE.time/100);if(slot>0&&slot!==OPER.incidentSlot){OPER.incidentSlot=slot;const r=rnd(Math.imul(slot+STATE.runs*113,1597334677));r();const n=Math.floor(r()*3);const events=[{message:'前方接触网发现异物，停车待命，禁止越过防护信号。',stop:true,limit:0},{message:'前方线路临时检查，限速八十公里通过，注意运行。',stop:false,limit:80},{message:'前方列车临时停车，请停车等待调度通知。',stop:true,limit:0}];OPER.incident={...events[n],until:STATE.time+35,z:STATE.trainZ+900};speakATP('调度命令：'+OPER.incident.message);}
+function dispatchIncident(){if(STATE.mode!=='drive'||STATE.crashed)return;const slot=Math.floor(STATE.time/600);if(slot>0&&slot!==OPER.incidentSlot){OPER.incidentSlot=slot;const r=rnd(Math.imul(slot+STATE.runs*113,1597334677));r();if(r()>.25)return;const n=Math.floor(r()*3);const events=[{message:'前方接触网发现异物，停车待命，禁止越过防护信号。',stop:true,limit:0},{message:'前方线路临时检查，限速八十公里通过，注意运行。',stop:false,limit:80},{message:'前方列车临时停车，请停车等待调度通知。',stop:true,limit:0}];OPER.incident={...events[n],until:STATE.time+35,z:STATE.trainZ+900};speakATP('调度命令：'+OPER.incident.message);}
  const e=OPER.incident;if(e&&STATE.time>=e.until){OPER.incident=null;speakATP('调度通知：前方检查完毕，临时限制解除，按信号运行。');}else if(e){if(e.stop){OPER.reason=e.message;OPER.stopZ=e.z;}if(STREAM.atp&&!STATE.creative){const limit=e.stop?Math.sqrt(Math.max(0,e.z-STATE.trainZ-TRAIN.totalLen/2)*1.1)*3.6:e.limit;if(Math.abs(STATE.speed)*3.6>limit){STATE.throttle=0;STATE.brake=Math.max(STATE.brake,.8);}}}}
 const collisionEnvironment=updateEnvironment;
 updateEnvironment=function(dt){collisionEnvironment(dt);dispatchIncident();detectTrainCollision();const d=$('driveDirection');if(d&&document.activeElement!==d)d.value=CONTROL.direction;};
@@ -6495,7 +6492,7 @@ const depotDraw=drawWorld;
 drawWorld=function(){if(DEPARTURE.active&&['tow','fadeout'].includes(DEPARTURE.phase)){if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(DEPARTURE.tug)R.draw(DEPARTURE.tug,M4.trans(0,0,STATE.trainZ+TRAIN.totalLen/2+12));return;}depotDraw();if(STATE.mode!=='drive'&&DEPOT.mesh)R.draw(DEPOT.mesh,M4.ident());};
 const depotUI=initEnvironmentUI;initEnvironmentUI=function(){depotUI();initDepot();const css=document.createElement('style');css.textContent='#departureScreen{position:absolute;inset:0;background:#02050b;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#d6e5ef}#departureScreen[hidden]{display:none}#departureScreen h2{font-size:20px;font-weight:500}#departureScreen progress{width:min(420px,75%);height:12px;accent-color:#df9838}#departureScreen.tow{background:transparent;justify-content:flex-end;padding-bottom:110px;pointer-events:none}#departureScreen{transition:background-color 1.2s ease}#departureScreen.tow.fading{background:#02050b}#departureScreen.tow progress{display:none}#departureScreen.tow h2{display:none}#departureScreen.tow h2{background:#151f2bdf;padding:10px 18px;font-size:14px}.departing .dispatchStrip,.departing #hudTL,.departing #routeInfo{visibility:hidden}.departing #modeTabs{pointer-events:none}.departing #toastWrap{display:none}.workshopLabel{position:absolute;top:12px;left:185px;z-index:15;padding:8px;background:#132132db;color:#b7ccd9;font-size:12px}.driving-clean .workshopLabel{display:none}';document.head.appendChild(css);const screen=document.createElement('div');screen.id='departureScreen';screen.hidden=true;screen.innerHTML='<h2>正在加载</h2><progress max="100" value="0"></progress>';$('viewport').appendChild(screen);const label=document.createElement('div');label.className='workshopLabel';label.textContent='国铁试验中心 · 车辆整备实验室';$('viewport').appendChild(label);};
 // A loaded version keeps running until the player chooses to save and restart.
-const GAME_RELEASE='1.5.0',GAME_UPDATES={available:null,prompted:null,checking:false};
+const GAME_RELEASE='1.5.1',GAME_UPDATES={available:null,prompted:null,checking:false};
 async function checkGameUpdate(manual=false){if(GAME_UPDATES.checking)return;GAME_UPDATES.checking=true;try{if(location.protocol==='file:'){if(manual)toast('本地文件版请重新打开游戏文件；网页版本支持在线更新。');return;}const response=await fetch(new URL('version.json',location.href),{cache:'no-store'});if(!response.ok)throw Error('更新服务暂不可用');const latest=await response.json();if(typeof latest.version!=='string'||!/^\d+\.\d+\.\d+$/.test(latest.version))throw Error('版本信息无效');if(latest.version===GAME_RELEASE){if(manual)toast('已是最新版本 '+GAME_RELEASE);return;}GAME_UPDATES.available=latest;$('gameUpdateButton').textContent='更新 '+latest.version;if(manual||GAME_UPDATES.prompted!==latest.version){GAME_UPDATES.prompted=latest.version;const dialog=$('gameUpdateDialog');dialog.querySelector('p').textContent='发现版本 '+latest.version+'。更新后将重启游戏并恢复车辆存档，是否更新？选择稍后可继续运行当前版本。';if(!dialog.open)dialog.showModal();}}catch(e){if(manual)toast(e.message,'warn');}finally{GAME_UPDATES.checking=false;}}
 async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');if(window.HUOCHE_DESKTOP){const response=await fetch('/desktop/apply-update',{method:'POST',headers:{'X-Huoche-Desktop':'1'},body:JSON.stringify({version:GAME_UPDATES.available.version})});if(!response.ok)throw Error('下载更新失败，当前版本已保留');}const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}
 const updatesUI=initEnvironmentUI;initEnvironmentUI=function(){updatesUI();const css=document.createElement('style');css.textContent='#gameUpdateDialog{background:#101d2b;color:#dbe8f3;border:1px solid #42617a;border-radius:12px;padding:24px;max-width:460px}#gameUpdateDialog::backdrop{background:#020711aa}#gameUpdateDialog p{line-height:1.8;font-size:14px}#gameUpdateDialog .btnRow{margin-top:20px}';document.head.appendChild(css);const button=document.createElement('button');button.id='gameUpdateButton';button.className='btn';button.textContent='检查更新';button.onclick=()=>checkGameUpdate(true);$('topbar').appendChild(button);const dialog=document.createElement('dialog');dialog.id='gameUpdateDialog';dialog.innerHTML='<h3>游戏即将更新</h3><p></p><div class="btnRow"><button class="btn" id="deferGameUpdate">稍后，保留当前版本</button><button class="btn pri" id="confirmGameUpdate">更新并重启</button></div>';document.body.appendChild(dialog);$('deferGameUpdate').onclick=()=>dialog.close();$('confirmGameUpdate').onclick=applyGameUpdate;setTimeout(()=>checkGameUpdate(),5000);setInterval(()=>checkGameUpdate(),60000);setTimeout(()=>{if(sessionStorage.getItem('railwayResumeAfterUpdate')==='1'){sessionStorage.removeItem('railwayResumeAfterUpdate');loadGame();toast('更新完成，车辆存档已恢复。');}},1500);};
@@ -6528,9 +6525,9 @@ function callDispatcher(action){if(STATE.mode!=='drive'||DEPARTURE.active)return
 const dispatcherUI=initEnvironmentUI;initEnvironmentUI=function(){dispatcherUI();const menu=document.querySelector('.dispatchStrip details>div');for(const [label,action]of [['向调度申请临停','stop'],['向调度申请恢复','resume']]){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=()=>callDispatcher(action);menu.appendChild(b);}};
 const rearCabCamera=updateCamera;updateCamera=function(dt){rearCabCamera(dt);if(STATE.mode==='drive'&&!DEPARTURE.active&&CONTROL.direction<0&&['front','hood'].includes(CAM.mode)){const c=TRAIN.cars[TRAIN.cars.length-1];if(!c)return;const z=STATE.trainZ-TRAIN.totalLen/2+c.z-c.len/2-1.5,target=[stationPath(z-20),2.8,z-20];R.state.target=target;R.begin([stationPath(z),3.3,z],M4.persp(52,R.cv.width/R.cv.height,.7,8000));R.frame(target,80);}};
 // Stable, kilometre-long districts; detailed facades are loaded only near the camera.
-function cityDistrict(index){const kind=['city','suburb','town','rural'][((Math.floor(index/6)%4)+4)%4];return {kind,span:WORLD.trackLen,index};}
-function cityChunk(index,lod){const b=new Buf(),district=cityDistrict(index),kind=district.kind,city=kind==='city',rural=kind==='rural',r=rnd(Math.imul(index+200000,1597334677));r();r();const rows=36,cols=city?6:rural?2:4;let buildings=0,towers=0;
- for(const side of [-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const occupied=r(),w=12+r()*12,d=17+r()*10,high=city&&r()>.86,h=high?45+r()*55:rural?3+r()*3:kind==='town'?5+r()*10:9+r()*20,x=side*(138+col*47),z=-780+row*44,shade=r();if(occupied>(rural?.28:city?.88:.72)||railwayReserved(x,index*WORLD.trackLen+z,w,d))continue;buildings++;if(high)towers++;const color=high?[.34+shade*.12,.42+shade*.12,.47+shade*.12]:[.51+shade*.15,.48+shade*.16,.42+shade*.17],mat={metal:high?.24:.04,rough:high?.45:.86};
+function cityDistrict(index){const kind=['city','suburb','rural','rural','town','rural','rural','rural'][((index%8)+8)%8];return {kind,span:WORLD.trackLen,index};}
+function cityChunk(index,lod){const b=new Buf(),district=cityDistrict(index),kind=district.kind,city=kind==='city',rural=kind==='rural',r=rnd(Math.imul(index+200000,1597334677));r();r();const rows=city?22:rural?16:20,cols=city?3:rural?1:2;let buildings=0,towers=0;
+ for(const side of [-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const occupied=r(),w=12+r()*12,d=17+r()*10,high=city&&r()>.86,h=high?45+r()*55:rural?3+r()*3:kind==='town'?5+r()*10:9+r()*20,x=side*(138+col*47),z=-(rows-1)*22+row*44,shade=r();if(occupied>(rural?.14:city?.78:.52)||railwayReserved(x,index*WORLD.trackLen+z,w,d))continue;buildings++;if(high)towers++;const color=high?[.34+shade*.12,.42+shade*.12,.47+shade*.12]:[.51+shade*.15,.48+shade*.16,.42+shade*.17],mat={metal:high?.24:.04,rough:high?.45:.86};
  b.box(w,h,d,x,h/2,z,color,mat);b.box(w+.65,.35,d+.65,x,h+.18,z,[.28,.31,.33],MAT.paint);if(lod===2)continue;
  b.box(w+.4,.45,d+.4,x,.22,z,[.39,.41,.42],MAT.paint);if(high)b.box(w+3,4.2,d+3,x,2.1,z,[.38,.44,.48],mat);
  const floors=Math.max(1,Math.floor(h/3.4)),ww=w/(Math.max(2,Math.floor(w/4.2))),dd=d/Math.max(3,Math.floor(d/4.4));
@@ -6540,8 +6537,8 @@ function cityChunk(index,lod){const b=new Buf(),district=cityDistrict(index),kin
  }
  if(lod===0){for(const face of [-1,1]){b.box(1.5,2.4,.07,x,1.2,z+face*(d/2+.06),[.18,.24,.27],MAT.paint);b.box(3,.16,1.4,x,2.7,z+face*(d/2+.7),[.40,.43,.43],MAT.paint);}b.box(2.4,1.2,3.0,x+w*.2,h+.85,z,[.49,.52,.53],MAT.steel);for(let q=0;q<5;q++)b.box(2.1,.04,.08,x+w*.2,h+1.48,z-1+q*.5,[.22,.26,.28],MAT.steel);if(rural||kind==='town'){for(const dir of [-1,1])b.box(w/2+1,.18,d+1,x+dir*w/4,h+1,z,[.37,.22,.15],MAT.paint,0,0,-dir*.25);}else for(const face of [-1,1])b.box(w+.15,.17,.18,x,h-.3,z+face*d/2,[.68,.70,.69],MAT.paint);}
  }
- for(const side of [-1,1])for(let row=0;row<rows;row+=4){const z=-780+row*44;b.box(cols*47+22,.07,7,side*(130+(cols-1)*23.5),.035,z-22,[.19,.20,.21],{metal:0,rough:1});if(lod<2)b.box(cols*47+22,.15,1.4,side*(130+(cols-1)*23.5),.08,z-17.5,[.49,.50,.49],MAT.paint);}
- const mesh=R.makeMerged(b.v,b.i,false);mesh.model=M4.trans(0,0,index*WORLD.trackLen);mesh.cityIndex=index;mesh.cityKind=kind;mesh.buildingCount=buildings;mesh.towerCount=towers;return mesh;
+ for(const side of [-1,1])for(let row=0;row<rows;row+=4){const z=-(rows-1)*22+row*44;b.box(cols*47+22,.07,7,side*(130+(cols-1)*23.5),.035,z-22,[.19,.20,.21],{metal:0,rough:1});if(lod<2)b.box(cols*47+22,.15,1.4,side*(130+(cols-1)*23.5),.08,z-17.5,[.49,.50,.49],MAT.paint);}
+ const fields=buildFarmland(b,index,lod,kind);const mesh=R.makeMerged(b.v,b.i,false);mesh.fieldCount=fields;mesh.model=M4.trans(0,0,index*WORLD.trackLen);mesh.cityIndex=index;mesh.cityKind=kind;mesh.buildingCount=buildings;mesh.towerCount=towers;return mesh;
 }
 makeTown=function(index){const mesh=cityChunk(index,2);mesh.cityLODs={};return mesh;};
 function cityAtDistance(mesh){const distance=Math.abs(mesh.cityIndex*WORLD.trackLen-R.state.target[2]),lod=distance<1450?0:distance<3600?1:2;if(lod===2)return mesh;if(!mesh.cityLODs[lod])mesh.cityLODs[lod]=cityChunk(mesh.cityIndex,lod);return mesh.cityLODs[lod];}
@@ -6587,7 +6584,7 @@ const bfzUI=initEnvironmentUI;initEnvironmentUI=function(){bfzUI();const setting
 
 // Rail geometry and traffic retain an unbent route coordinate; both render passes and cameras
 // use the same smooth centerline, so origin rebasing cannot create a visible jump.
-function railwayReserved(x,z,w=24,d=28){const cell=Math.floor(z/6000);for(let i=cell-1;i<=cell+1;i++){const j=railJunction(i);if(Math.abs(x)<285+w/2&&Math.abs(z-(j.start+1550))<8+d/2)return true;if(Math.abs(x)<160+w/2&&Math.abs(z-j.cross)<8+d/2)return true;}return false;}
+function railwayReserved(x,z,w=24,d=28){const cell=Math.floor(z/6000);for(let i=cell-1;i<=cell+1;i++){const j=railJunction(i);if(Math.abs(x)<420+w/2&&Math.abs(z-(j.start+1550))<8+d/2)return true;if(Math.abs(x)<160+w/2&&Math.abs(z-j.cross)<8+d/2)return true;}return false;}
 
 function railwayCurvesActive(){return STATE.mode==='drive'&&!DEPARTURE.active;}
 function railwayCurve(z){return railwayCurvesActive()?180*Math.sin(z*.0007)+70*Math.sin(z*.0011):0;}
@@ -6596,8 +6593,8 @@ const RAIL_NETWORK={chunks:new Map(),decisions:new Map(),active:null,lastTime:0}
 function railJunction(index){const s=routeStation(index),side=index%2?1:-1;return {index,start:s.z-3100,end:s.z-900,cross:s.z-2030,side,width:72+Math.abs(index%3)*12,station:s};}
 function branchOffset(z,j){const d=z-j.start,length=j.end-j.start;if(d<=0||d>=length)return 0;const smooth=t=>t*t*(3-2*t);return j.side*j.width*(d<780?smooth(d/780):d>1420?1-smooth((d-1420)/(length-1420)):1);}
 function branchOccupied(j,z,length,speed){return Math.abs(z-j.cross)<Math.max(320,Math.abs(speed)*14)+length/2;}
-const branchRouteConflict=routeConflict;routeConflict=function(s,track){const j=railJunction(s.index),decision=RAIL_NETWORK.decisions.get(s.index);if(decision!==undefined&&STATE.trainZ+TRAIN.totalLen/2>j.start-180&&STATE.trainZ-TRAIN.totalLen/2<j.end&&decision!==(track>=3))return '列车已接近联络线，道岔已锁闭，请保持现有进路';return branchRouteConflict(s,track);};
-const stationOnlyPath=stationPath;stationPath=function(z){const j=RAIL_NETWORK.active;return stationOnlyPath(z)+(j?branchOffset(z,j):0);};
+
+const stationOnlyPath=stationPath;stationPath=function(z){const j=RAIL_NETWORK.active,target=stationOnlyPath(z)+(j?branchOffset(z,j):0),tr=STREAM.transition;if(!tr)return target;const u=clamp((performance.now()-tr.started)/1500,0,1);if(u>=1)return target;const prior=(tr.route?routeOffset(z-tr.route.z,tr.route.x):0)+(tr.branch?branchOffset(z,tr.branch):0);return lerp(prior,target,u*u*(3-2*u));};
 function railPolyline(b,path,start,end,step=8){
  for(let z=start;z<end;z+=step){const next=Math.min(end,z+step),x=path(z),nx=path(next),yaw=Math.atan2(nx-x,next-z),length=Math.hypot(nx-x,next-z),center=(x+nx)/2,zz=(z+next)/2;b.box(3.0,.15,length,center,.10,zz,[.37,.36,.33],{metal:0,rough:1},yaw);for(const side of [-1,1])b.box(.075,.13,length,center+side*.7175,.33,zz,[.57,.60,.63],MAT.steel,yaw);}
  for(let z=start;z<end;z+=1.2){const x=path(z),yaw=Math.atan2(path(z+.5)-path(z-.5),1);b.box(2.6,.13,.26,x,.22,z,[.42,.40,.36],{metal:0,rough:.9},yaw);}
@@ -6614,7 +6611,8 @@ function makeRailJunction(j){const b=new Buf(),z0=j.start,path=z=>branchOffset(z
  const cx=path(j.cross-z0),cz=j.cross-z0;for(let x=j.side*25;j.side*x<190;x+=j.side*10){b.box(10,.06,8,x,.04,cz,[.16,.17,.18],{metal:0,rough:.95});b.box(3,.012,.09,x,.08,cz,[.88,.83,.61],MAT.paint);}b.box(4,.12,8,cx,.20,cz,[.39,.40,.40],MAT.paint);
  for(const side of [-1,1]){const x=cx+side*6;b.box(.22,2.5,.22,x,1.25,cz+side*4.8,[.72,.72,.70],MAT.steel);for(const angle of [-.65,.65])b.box(.10,.18,1.4,x,2.55,cz+side*4.8,[.85,.85,.80],MAT.paint,0,0,angle);b.box(.36,.6,.25,x,1.7,cz+side*4.8,[.12,.13,.14],MAT.paint);}
  // Grade separation over both main tracks, with approach embankments and a complete deck.
- const bz=1550;for(let x=-260;x<=260;x+=10){const y=Math.max(.2,7.5-Math.max(0,Math.abs(x)-25)*.035);if(Math.abs(x)>45)b.box(10,Math.max(.1,y-.25),10,x,Math.max(.1,y-.25)/2,bz,[.33,.35,.29],{metal:0,rough:1});b.box(10,.5,9,x,y,bz,[.39,.42,.44],MAT.paint);b.box(10,.07,7.8,x,y+.30,bz,[.16,.18,.20],MAT.paint);for(const sign of [-1,1])b.box(10,.9,.16,x,y+.75,bz+sign*4.4,[.58,.61,.63],MAT.steel);}for(const x of [-18,16,42])b.box(1.2,7.2,1.2,x,3.6,bz,[.44,.46,.47],MAT.paint);
+ const bz=1550,span=j.width+24;for(let x=-400;x<=400;x+=10){const y=Math.max(.2,8.8-Math.max(0,Math.abs(x)-span)*.035);if(Math.abs(x)>span+8)b.box(10,Math.max(.1,y-.25),10,x,Math.max(.1,y-.25)/2,bz,[.33,.35,.29],{metal:0,rough:1});b.box(10,.5,9,x,y,bz,[.39,.42,.44],MAT.paint);b.box(10,.07,7.8,x,y+.30,bz,[.16,.18,.20],MAT.paint);for(const sign of [-1,1])b.box(10,.9,.16,x,y+.75,bz+sign*4.4,[.58,.61,.63],MAT.steel);}for(const x of [-16,16,-span+4,span-4])b.box(1.2,8.5,1.2,x,4.25,bz,[.44,.46,.47],MAT.paint);
+
  const mesh=R.makeMerged(b.v,b.i,false);mesh.model=M4.trans(0,0,z0);mesh.junction=j;mesh.gate=0;mesh.crossX=cx;
  const arm=new Buf();for(let n=0;n<8;n++)arm.box(.14,.14,.8,0,0,n*.8+.4,n%2?[.85,.035,.025]:[.9,.89,.82],MAT.paint);mesh.arm=R.makeMerged(arm.v,arm.i,false);const points=new Buf();points.box(.055,.08,10,0,0,5,[.64,.67,.69],MAT.steel);mesh.points=R.makeMerged(points.v,points.i,false);return mesh;
 }
@@ -6627,7 +6625,7 @@ const networkEnvironment=updateEnvironment;updateEnvironment=function(dt){networ
   const playerOnBranch=RAIL_NETWORK.decisions.get(index),occupied=playerOnBranch&&branchOccupied(j,STATE.trainZ,TRAIN.totalLen,STATE.speed),traffic=(OPER.traffic||[]).some(t=>Math.abs(t.x-j.side*j.width)<8&&branchOccupied(j,t.z,150,t.speed||0));m.closed=!!(occupied||traffic);m.gate=Math.max(0,Math.min(1,m.gate+(m.closed?1:-1)*Math.min(dt,.1)*.55));
  }
  if(RAIL_NETWORK.active&&(STATE.trainZ>RAIL_NETWORK.active.end+TRAIN.totalLen||STATE.trainZ<RAIL_NETWORK.active.start-TRAIN.totalLen))RAIL_NETWORK.active=null;
- if(RAIL_NETWORK.active&&STATE.trainZ>RAIL_NETWORK.active.start-TRAIN.totalLen/2&&STATE.trainZ<RAIL_NETWORK.active.end+TRAIN.totalLen/2){if(Math.abs(STATE.speed)>60/3.6&&!STATE.creative){STATE.throttle=0;STATE.brake=Math.max(.7,STATE.brake);}if($('dispatchStatus'))$('dispatchStatus').textContent+=' · 联络线进路锁闭 · 限速60';}
+ if(RAIL_NETWORK.active&&STATE.trainZ>RAIL_NETWORK.active.start-TRAIN.totalLen/2&&STATE.trainZ<RAIL_NETWORK.active.end+TRAIN.totalLen/2){if(Math.abs(STATE.speed)>60/3.6&&!STATE.creative){STATE.throttle=0;STATE.brake=Math.max(.7,STATE.brake);}if($('dispatchStatus'))$('dispatchStatus').textContent+=' · 联络线 · 限速60';}
 };
 const detailedRailWorld=drawWorld;drawWorld=function(){detailedRailWorld();if(STATE.mode!=='drive'||DEPARTURE.active)return;for(const m of RAIL_NETWORK.chunks.values()){const j=m.junction;R.draw(m,m.model);for(const side of [-1,1])R.draw(m.points,M4.trs(side*.67,.40,j.start,0,RAIL_NETWORK.decisions.get(j.index)?j.side*.028:0,0));for(const side of [-1,1]){const z=j.cross+side*3.3,x=m.crossX+side*6,angle=(1-m.gate)*Math.PI/2;R.draw(m.arm,M4.trs(x,.95,z,-side*angle,side>0?Math.PI:0,0));if(m.closed&&STREAM.red){R.draw(Math.floor(STATE.time*3)%2?STREAM.red:STREAM.yellow,M4.trans(x,1.85,j.cross+side*4.8));}}
   // Road vehicles wait behind the barrier, then resume crossing when the gate is fully open.
@@ -6637,6 +6635,29 @@ const detailedRailWorld=drawWorld;drawWorld=function(){detailedRailWorld();if(ST
 
 
 highwayChunk=function(index){const b=new Buf(),L=WORLD.trackLen;for(const side of [-1,1]){const x=side*108;for(let z=-L/2;z<L/2;z+=20){b.box(8,.12,20,x,.02,z+10,[.14,.16,.18],{metal:0,rough:1});for(const edge of [-1,1]){b.box(.12,.015,20,x+edge*3.6,.089,z+10,[.85,.86,.85],MAT.paint);b.box(.10,.10,20,x+edge*4.2,.65,z+10,[.51,.55,.57],MAT.steel);}}for(let z=-L/2;z<L/2;z+=12)b.box(.13,.015,5,x,.089,z,[.88,.86,.68],MAT.paint);}const m=R.makeMerged(b.v,b.i,false);m.model=M4.trans(0,0,index*L);return m;};
+
+function buildFarmland(b,index,lod,kind){let count=0;const rural=kind==='rural',start=kind==='city'?370:210,r=rnd(index*379+9913);for(const side of [-1,1])for(let col=0;col<(rural?4:2);col++)for(let row=0;row<4;row++){const x=side*(start+col*135),z=-590+row*310,worldZ=index*WORLD.trackLen+z;if(railwayReserved(x,worldZ,124,272))continue;const crop=(row+col+Math.abs(index))%3,color=crop===0?[.38,.46,.15]:crop===1?[.61,.50,.23]:[.24,.37,.15];b.box(122,.035,270,x,.025,z,color,{metal:0,rough:1});for(const edge of [-1,1]){b.box(2,.10,274,x+edge*62,.06,z,[.37,.31,.19],MAT.paint);b.box(126,.10,2,x,.06,z+edge*136,[.37,.31,.19],MAT.paint);}b.box(1.3,.025,270,x+64,.04,z,[.16,.29,.31],{metal:.15,rough:.3});if(lod<2)for(let dx=-56;dx<59;dx+=6)b.box(.7,.12,258,x+dx,.10,z,crop===1?[.68,.58,.28]:[.26,.43,.14],{metal:0,rough:1});if(lod===0)for(let k=0;k<90;k++){const xx=x+(r()-.5)*112,zz=z+(r()-.5)*250;b.box(.045,.42,.045,xx,.25,zz,[.43,.46,.17],MAT.paint);b.box(.35,.06,.045,xx,.31,zz,[.31,.46,.13],MAT.paint,0,r()*3,.4);}count++;}return count;}
+function preparePacific(v){if(!v.pacificRevision&&v.name==='坎巴拉 4-6-2 太平洋'&&v.bogies[0]?.wheels?.length===2&&v.bogies[1]?.wheels?.length===1){v.bogies[0].wheels.push(v.bogies[0].wheels[0]);v.bogies[1].wheels.push(v.bogies[1].wheels[0]);}v.pacificRevision=1;}
+function buildPacificAssembly(v){
+ const b=new Buf(),E=17,engine=new Buf(),steam=[.105,.12,.13],steel=[.37,.40,.42],brass=[.65,.48,.20],modules=[],bogies=[],hasBody=!!BYID[v.body],power=(v.power||[]).filter(id=>BYID[id]),boiler=power.some(id=>/锅炉/.test(BYID[id].name)),tender=power.some(id=>/煤水车/.test(BYID[id].name));const shift=tender?4:0,L=tender?25:17;
+ // Upgrade only the recognizable untouched old sample; edited assemblies retain their parts.
+ preparePacific(v);
+ const driver=(v.bogies[0]?.wheels||[]).filter(id=>BYID[id]),guide=(v.bogies[1]?.wheels||[]).filter(id=>BYID[id]);
+ if(hasBody){engine.box(1.65,.24,E-.6,0,1.18,0,steam,MAT.steel);for(const side of [-1,1]){engine.box(.14,.52,E-1,side*.83,1.15,0,steam,MAT.steel);for(let z=-7.5;z<8;z+=.5)engine.cyl(.025,.025,.025,side*.91,1.28,z,steel,MAT.steel,0,Math.PI/2,8);engine.box(.35,.08,10.5,side*1.02,1.8,1.2,steam,MAT.steel);engine.tube([side*1.13,2.15,-3.7],[side*1.13,2.15,6.3],.025,steel,MAT.steel);}
+ const cz=-5.8;engine.box(2.7,.16,3.3,0,1.55,cz,steam,MAT.steel);for(const side of [-1,1]){engine.box(.08,2.4,3.2,side*1.3,2.83,cz,steam,MAT.steel);engine.box(.04,.85,1.12,side*1.35,3.2,cz+.25,[.13,.24,.28],{metal:.15,rough:.22});engine.box(.04,1.8,.75,side*1.36,2.5,cz-1.0,steel,MAT.steel);for(let k=0;k<3;k++)engine.box(.4,.06,.65,side*1.42,1.3-k*.24,cz-1.0,steel,MAT.steel);}engine.box(2.8,.15,3.5,0,4.1,cz,steam,MAT.steel);engine.box(2.4,1.7,.1,0,2.5,cz-1.58,steam,MAT.steel);engine.box(1.1,.7,.12,0,3.15,cz-1.65,[.12,.23,.27],MAT.glass||MAT.steel);
+ // The trailing axle belongs under the cab and does not overlap the coupled drivers.
+ const trailing=new Buf();buildWheelset(trailing,TRACK_GAUGE,900,0,true);engine.merge(trailing,M4.trans(0,RAIL_TOP+.45,-5.85));bogies.push({z:-5.85+shift,axles:1,gauge:TRACK_GAUGE,style:'trailing'});
+ }
+ if(boiler){const cy=2.62;engine.cyl(.95,.95,9.4,0,cy,.35,steam,{metal:.45,rough:.43},Math.PI/2,0,56);for(let z=-3.7;z<4.9;z+=1.4)engine.tor(.956,.024,0,cy,z,steel,MAT.steel,Math.PI/2,0);engine.cyl(.98,.98,1.65,0,cy,5.75,steam,MAT.steel,Math.PI/2,0,48);engine.cyl(.9,.9,.09,0,cy,6.63,[.16,.18,.19],MAT.steel,Math.PI/2,0,48);engine.tor(.85,.035,0,cy,6.69,brass,MAT.brass,Math.PI/2,0);for(let k=0;k<12;k++){const a=k*Math.PI/6;engine.cyl(.035,.035,.10,.78*Math.cos(a),cy+.78*Math.sin(a),6.72,steel,MAT.steel,Math.PI/2,0,8);}engine.cyl(.28,.37,.8,0,3.83,5.85,steam,MAT.steel,0,0,32);engine.tor(.37,.035,0,4.24,5.85,steel,MAT.steel);for(const z of [-1.5,1.1]){engine.cyl(.35,.40,.55,0,3.7,z,steam,MAT.steel,0,0,32);engine.sph(.36,0,3.97,z,brass,MAT.brass,1,.45,1);}for(const side of [-1,1]){engine.tube([side*.75,3.18,-3.9],[side*.75,3.18,5.8],.04,steel,MAT.steel);engine.box(.62,.66,1.35,side*1.0,1.38,4.6,steam,MAT.steel);engine.cyl(.27,.27,.06,side*1.0,1.38,5.32,brass,MAT.brass,Math.PI/2,0,24);}}
+ function axle(id,z,diameter,kind){const p=BYID[id],d=diameter||p.st.dia||900,wb=new Buf();buildWheelset(wb,TRACK_GAUGE,d,p.prm.style,true);engine.merge(wb,M4.trans(0,RAIL_TOP+d/2000,z));modules.push({id,kind,z:z+shift});}
+ driver.slice(0,3).forEach((id,i)=>axle(id,[-2.8,-.55,1.70][i],1800,'driver'));guide.slice(0,2).forEach((id,i)=>axle(id,[4.25,5.8][i],850,'leading'));if(driver.length)bogies.push({z:shift-.55,axles:Math.min(driver.length,3),gauge:TRACK_GAUGE,style:'rigid'});if(guide.length)bogies.push({z:shift+5.025,axles:Math.min(guide.length,2),gauge:TRACK_GAUGE,style:'leading'});
+ if(driver.length>=2)for(const side of [-1,1]){const last=[-2.8,-.55,1.70][Math.min(driver.length,3)-1];engine.tube([side*.94,1.25,-2.8],[side*.94,1.25,last],.065,[.57,.14,.10],MAT.steel);for(const z of [-2.8,-.55,1.70].slice(0,driver.length))engine.cyl(.09,.09,.12,side*.98,1.25,z,steel,MAT.steel,0,Math.PI/2,16);engine.tube([side*1.05,1.36,last],[side*1.05,1.4,5.1],.045,steel,MAT.steel);}
+ b.merge(engine,M4.trans(0,0,shift));
+ if(tender){const z=-8.7;b.box(2.55,.22,6.5,0,1.05,z,steam,MAT.steel);b.box(2.5,1.85,6.3,0,2.04,z,steam,MAT.steel);b.box(2.25,.25,3.7,0,3.03,z+.85,[.055,.06,.065],MAT.cast);for(let k=0;k<40;k++)b.sph(.12,Math.sin(k*7)*.93,3.18+Math.sin(k)*.05,z+.85+Math.cos(k*5)*1.6,[.07,.075,.08],{metal:.1,rough:.9});for(const tz of [z-1.85,z+1.85]){b.box(1.7,.24,1.5,0,.85,tz,steel,MAT.steel);for(const dz of [-.55,.55]){const wb=new Buf();buildWheelset(wb,TRACK_GAUGE,850,0,false);b.merge(wb,M4.trans(0,RAIL_TOP+.425,tz+dz));}}b.tube([0,.9,-4.3],[0,.9,-5.4],.07,steel,MAT.steel);modules.push({id:power.find(id=>/煤水车/.test(BYID[id].name)),kind:'tender',z});bogies.push({z:z-1.85,axles:2,gauge:TRACK_GAUGE,style:'tender'},{z:z+1.85,axles:2,gauge:TRACK_GAUGE,style:'tender'});}
+ for(const id of [...(v.exterior||[]),...(v.special||[])].filter(id=>BYID[id])){const name=BYID[id].name;if(/灯/.test(name)){b.cyl(.25,.25,.35,0,3.82,6.8+shift,steam,MAT.steel,Math.PI/2,0,28);b.cyl(.22,.22,.04,0,3.82,7.0+shift,[.93,.91,.75],{metal:0,rough:.25,emis:8},Math.PI/2,0,28);}else if(/汽笛|风笛/.test(name))b.cyl(.06,.08,.4,.4,4.1,3.0,brass,MAT.brass,0,0,20);modules.push({id,kind:'attachment',z:3});}
+ if(v.coupler)for(const dir of [-1,1])buildCoupler(b,RAIL_TOP+.62,dir*(L/2+.08),dir,BYID[v.coupler].prm.style);return {buf:b,pantos:[],len:L,gauge:TRACK_GAUGE,bogies,type:'steam',modules,couplers:{front:{y:RAIL_TOP+.62,z:L/2+.08},rear:{y:RAIL_TOP+.62,z:-L/2-.08}},pacific:{drivers:Math.min(driver.length,3),leading:Math.min(guide.length,2),trailing:hasBody?1:0,tender}};
+}
+
 
 function boot(){
   if(!R.ok){

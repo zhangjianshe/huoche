@@ -151,3 +151,11 @@ The double-track route now follows a shared curved centerline in the main shader
 Level crossings are on the slower branch rather than the high-speed running tracks. Boom gates close on approach and open after the train clears; local road vehicles wait for an open gate. Roads cross the main line on a bridge with approach embankments. New building generation reserves clearance around these roads. Junction geometry and its moving parts stream out behind the train. BF-Z glazing and cheek lamp positions were also refined.
 
 `npm run test:railway` checks WebGL startup, curved-origin continuity, dispatch branch selection, connected endpoints, approach/tail gate protection, mainline fallback and bounded streaming.
+
+## Rural scenery and Pacific assembly: 1.5.1
+
+Automatic dispatch incidents now have a 25% chance once per ten-minute interval rather than a guaranteed event every 100 seconds. Periodic maintenance/priority holds are rarer and shorter. Route lock rejections were removed; drivers may revise an already selected route, with a brief visual transition instead of an instantaneous lateral jump. Occupied-track checks remain.
+
+Bridge approaches now start beyond the branch railway envelope; the old solid approach fill could intersect the connecting line. The bridge is raised with a clear span across both main tracks and the branch. City districts now occupy one tile in eight rather than six consecutive tiles, with fewer building rows and columns. Irrigated farmland includes plot boundaries, ditches, crop rows and near-field stalks; building clearance around roads remains reserved.
+
+Pacific assembly now has its own model rather than generic locomotive bogie placement: three coupled driving axles, two leading axles, one trailing axle and a separately positioned tender with its own wheelsets. The old untouched sample is migrated, edited wheel counts remain visible, the rigid-frame assembly accepts three driver axles, and removing the tender module removes the tender geometry and shortens the vehicle. Boiler bands, pipes, cab steps, running boards, axle pins, rods and coal detail were added.
