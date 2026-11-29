@@ -139,3 +139,7 @@ CR400AF, CR400BF and CRH380A now use individually shaped, closed ellipsoidal fro
 ## Nose detail pass: 1.4.8
 
 Revised BF length and section proportions, separated its long dark forehead from the glazed windshield, reshaped the cab side window and gold surround, and tapered the paint stripes before the nose tip. The closed front coupler cover now has a thin joint around its cap instead of an underside patch. Section interpolation reaches the terminal cap with a level tangent. These models remain photo-guided interpretations; exact engineering geometry is not available.
+
+## CR400BF-Z: 1.4.9
+
+Adds a separate CR400BF-Z selection with its own nose sections, silver body, broad dark forehead, inset curved windscreen, single wiper, paired upper/lower light clusters and red/yellow ribbon paint. A workshop trial button applies the model to both driving ends and matching paint to the EMU coaches. Surface details use numerical shell normals instead of a fixed upward displacement. Front and side reference photographs are from the [Xi'an railway depot report](https://www.thepaper.cn/newsDetail_forward_25929708); photographs are not bundled. This is an authored model based on photographs, not verified engineering CAD.

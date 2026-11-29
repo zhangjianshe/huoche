@@ -5798,14 +5798,14 @@ function aeroProfile(t,style='CRH380A'){return closedNoseProfile(style,clamp(t,0
 
 buildVehicle=function(v){
   twoBogieSlots(v);
-  const type=cabType(v),noseLayout=NOSE_LAYOUT[v.noseStyle||'CRH380A']||NOSE_LAYOUT.CRH380A;if(type==='steam'){
+  const type=cabType(v),isBFZ=v.noseStyle==='CR400BF-Z',noseLayout=NOSE_LAYOUT[v.noseStyle||'CRH380A']||NOSE_LAYOUT.CRH380A;if(type==='steam'){
     const built=ORIGINAL_BUILD_VEHICLE(v),L=built.len;
     built.modules=buildInstalledModules(built.buf,v,{L,rear:-L/2,join:L/2-2,y0:1.26,y1:3.98,w:BODY_W,col:liveryColor(v),equipmentCenter:0});
     PANTO_CAPTURE=built.pantos;pantographParts(v).filter(id=>BYID[id].st.bows>0).forEach((id,i,ids)=>buildPantograph(built.buf,0,4.1,componentPositions(ids.length,L*.4)[i],BYID[id].prm.style,1.64));PANTO_CAPTURE=null;return built;
   }
   const body=BYID[v.body],L=body?.st.len||20,b=new Buf(),pantos=[];PANTO_CAPTURE=pantos;_vehRef=v;
   const hasStructure=!!body||(v.chassis||[]).some(id=>BYID[id]),hasBody=hasStructure||!!BYID[v.skin]||!!BYID[v.cab];
-  const w=BODY_W,y0=1.26,h=2.72,y1=y0+h,lv=liveryColor(v),sk=skinMat(v),col=v.paintStyle?[.86,.88,.90]:mixc(sk.col,lv,.72),mat={metal:sk.mat.metal,rough:Math.max(.24,sk.mat.rough)};
+  const w=BODY_W,y0=1.26,h=2.72,y1=y0+h,lv=liveryColor(v),sk=skinMat(v),col=isBFZ?[.68,.71,.74]:v.paintStyle?[.86,.88,.90]:mixc(sk.col,lv,.72),mat={metal:sk.mat.metal,rough:Math.max(.24,sk.mat.rough)};
   const bright=lv[0]*.2126+lv[1]*.7152+lv[2]*.0722;
   const accent=v.paintStyle?hex2rgb(v.paintStyle):bright>.72?[.025,.18,.45]:mixc(lv,[.90,.92,.95],.55);
   const nose=type==='highspeed'?Math.min((CLOSED_NOSE[v.noseStyle||'CRH380A']||CLOSED_NOSE.CRH380A).length,L*.45):type==='electric'?1.15:0,front=L/2,rear=-L/2,join=front-nose;
@@ -5826,6 +5826,7 @@ buildVehicle=function(v){
     const hh=type==='highspeed'?h/2*(1-q*.58)*closure:(top-bottom)/2,cy=type==='highspeed'?lerp(y0+h/2,1.46,q):(top+bottom)/2;
     const exponent=.24+k*.65;return [signedPow(Math.cos(theta),exponent)*hw,cy+signedPow(Math.sin(theta),exponent)*hh,z];
   };
+  const shellPoint=(z,a,lift)=>{const p=section(z,a),pa=section(z,a+.0005),pb=section(z,a-.0005),pz=section(z+.001,a),pm=section(z-.001,a),da=pa.map((n,i)=>n-pb[i]),dz=pz.map((n,i)=>n-pm[i]),n=[da[1]*dz[2]-da[2]*dz[1],da[2]*dz[0]-da[0]*dz[2],da[0]*dz[1]-da[1]*dz[0]],len=Math.hypot(...n)||1;return p.map((v,i)=>v+n[i]/len*lift);};
   if(!ENV.cutaway&&hasBody){
     paramSurface(b,(u,t)=>section(rear+(join-rear)*u,t*Math.PI*2),2,64,col,mat,true);
     if(nose)paramSurface(b,(u,t)=>section(join+nose*u,t*Math.PI*2),160,80,col,mat,true);
@@ -5852,7 +5853,7 @@ buildVehicle=function(v){
     for(const side of [-1,1]){
       // Curved ribbons hug the shell, continuing around the nose without straight rails.
       const angle=side>0?-.10:Math.PI+.10;
-      paramSurface(b,(u,t)=>{const ribbonEnd=type==='highspeed'?join+nose*(v.noseStyle==='CR400AF'?.85:.72):front-.12,z=lerp(rear+.12,ribbonEnd,u),nt=nose?clamp((z-join)/nose,0,1):0,taper=type==='highspeed'?clamp((ribbonEnd-z)/(nose*.18),0,1):1,a=angle+(t-.5)*(type==='highspeed'?(v.noseStyle==='CRH380A'?.18:.10):.045)*taper*(side>0?1:-1),p=section(z,a);return [p[0]+side*.025,p[1]-.006,z];},320,3,accent,{metal:.30,rough:.27});
+      if(!isBFZ)paramSurface(b,(u,t)=>{const ribbonEnd=type==='highspeed'?join+nose*(v.noseStyle==='CR400AF'?.85:.72):front-.12,z=lerp(rear+.12,ribbonEnd,u),nt=nose?clamp((z-join)/nose,0,1):0,taper=type==='highspeed'?clamp((ribbonEnd-z)/(nose*.18),0,1):1,a=angle+(t-.5)*(type==='highspeed'?(v.noseStyle==='CRH380A'?.18:.10):.045)*taper*(side>0?1:-1),p=section(z,a);return [p[0]+side*.025,p[1]-.006,z];},320,3,accent,{metal:.30,rough:.27});
       if(type==='highspeed')paramSurface(b,(u,t)=>{const z=equipmentRear+u*(join+nose*.65-equipmentRear),nt=clamp((z-join)/nose,0,.65)/.65,lower=lerp(2.53,2.12,nt),upper=lerp(3.36,2.12,nt),p0=section(z,Math.PI/2),p1=section(z,Math.PI*1.5),cy=(p0[1]+p1[1])/2,hh=(p0[1]-p1[1])/2,yy=lerp(lower,upper,t),power=lerp(.24,.90,Math.min(1,nt*.65/.55)),value=clamp((yy-cy)/Math.max(.1,hh),-.95,.95),sin=Math.sign(value)*Math.pow(Math.abs(value),1/power),angle=side>0?Math.asin(sin):Math.PI-Math.asin(sin),p=section(z,angle);return[p[0]+side*.023,p[1],p[2]];},180,10,[.045,.06,.075],{metal:.25,rough:.18});
       paramSurface(b,(u,t)=>{const z=rear+.12+u*(L-.24),a=(side>0?-.35:Math.PI+.35)+(t-.5)*.012,p=section(z,a);return [p[0]+side*.018,p[1]-.006,z];},280,1,mixc(lv,[.82,.86,.91],.65),{metal:.45,rough:.24});
       const n=Math.max(3,Math.floor(equipmentLength/2.2));
@@ -5888,7 +5889,29 @@ buildVehicle=function(v){
   const modules=buildInstalledModules(b,v,{L,rear,join,y0,y1,w,col,equipmentCenter,roofPantos:componentPositions(bows.length,roofSpan).map(z=>z+equipmentCenter)});
   roofParts.filter(id=>!(BYID[id].st.bows>0)).forEach((id,i)=>{const z=equipmentCenter+componentPositions(roofParts.length,roofSpan)[i];b.cyl(.10,.14,.45,.5,y1+.22,z,[.55,.33,.22],MAT.paint);modules.push({id,kind:'electrical',x:.5,y:y1+.22,z});});
   // Flush windscreen follows the actual nose skin, so it cannot float or enter the shell.
-  if(type==='highspeed'){
+  if(type==='highspeed'&&isBFZ){
+    const face=(u,t,lift=.025)=>{const edge=Math.abs(2*t-1),z=join+nose*(.055+.665*u-.018*edge*edge),span=lerp(.405,.285,u);return shellPoint(z,Math.PI*(.5+(t-.5)*span*2),lift);};
+    // Red outer surround, broad dark face, then the smaller single glazed windscreen.
+    paramSurface(b,(u,t)=>face(u,t,.008),160,80,[.58,.018,.035],{metal:.25,rough:.4});
+    paramSurface(b,(u,t)=>face(.014+.966*u,.025+.95*t,.015),160,80,[.018,.022,.028],{metal:0,rough:.68});
+    const windshield=(u,t)=>face(.025+.425*u,.075+.85*t,.023);
+    paramSurface(b,windshield,96,64,[.065,.10,.12],{metal:.10,rough:.30});
+    // Thin glazing seal and one articulated wiper, matching the BF-Z front photograph.
+    for(let k=0;k<64;k++)for(const edge of [0,1]){b.tube(windshield(k/64,edge),windshield((k+1)/64,edge),.012,[.065,.07,.075],MAT.rubber);b.tube(windshield(edge,k/64),windshield(edge,(k+1)/64),.012,[.065,.07,.075],MAT.rubber);}
+    const wp=windshield(.88,.52),wj=windshield(.72,.76),wt=windshield(.56,.86);b.tube(wp,wj,.018,[.065,.07,.08],MAT.steel);b.tube(wj,wt,.014,[.045,.05,.06],MAT.steel);
+    // Two narrow hooked light clusters per side: upper marker and lower headlamp.
+    for(const side of [-1,1])for(const cluster of [0,1]){
+      const lightPoint=(u,t,offset)=>{const nt=(cluster?.45:.22)+u*(cluster?.17:.16),width=(cluster?.042:.026)*Math.sin(Math.PI*u),a=side>0?(.28-.04*u)*Math.PI:Math.PI-(.28-.04*u)*Math.PI;return shellPoint(join+nose*nt,a+(t-.5)*width*2,offset);};
+      paramSurface(b,(u,t)=>lightPoint(u,t,.028),48,10,[.15,.17,.19],{metal:.15,rough:.32});
+      paramSurface(b,(u,t)=>lightPoint(.035+.93*u,.13+.74*t,.032),48,10,[.86,.90,.85],{metal:.2,rough:.2,emis:8});
+      if(cluster)for(let k=0;k<7;k++){const u=.13+k*.11;paramSurface(b,(q,t)=>lightPoint(u+(q-.5)*.045,.25+t*.5,.035),3,3,[.96,.94,.80],{metal:0,rough:.3,emis:8});}
+    }
+    // Continuous tapered cab side windows; no ordinary BF gold cheek.
+    for(const side of [-1,1])paramSurface(b,(u,t)=>{const z=join+nose*(.04+.56*u),span=.34*(1-u)+.035,a=side>0?-.035+t*span:Math.PI+.035-t*span;return shellPoint(z,a,.025);},96,32,windowColor,{metal:.12,rough:.32});
+    for(const side of [-1,1])for(const [j,color] of [[0,[.69,.025,.045]],[1,[.92,.54,.075]],[2,[.37,.02,.035]]])paramSurface(b,(u,t)=>{const end=join+nose*(.68-j*.045),z=lerp(rear+.08,end,u),nt=clamp((z-join)/nose,0,1),profile=aeroProfile(nt,v.noseStyle),cy=(profile[1]+profile[2])/2,hh=(profile[1]-profile[2])/2,blend=clamp(nt/.55,0,1),power=lerp(.24,.90,blend*blend*(3-2*blend)),wave=.32*Math.sin((z-rear)/L*Math.PI*2-.6),width=(j===0?.22:.045)*clamp((end-z)/1.1,0,1),y=2.14+wave-j*.10+(t-.5)*width,value=clamp((y-cy)/hh,-.97,.97),angle=Math.asin(Math.sign(value)*Math.pow(Math.abs(value),1/power));return shellPoint(z,side>0?angle:Math.PI-angle,.065+j*.008);},320,8,color,{metal:.25,rough:.42});
+    for(const side of [-1,1])for(const cluster of [0,1])for(let k=0;k<20;k++){const point=u=>{const nt=(cluster?.45:.22)+u*.15,theta=(.34-.05*u+.025*Math.max(0,(u-.75)/.25))*Math.PI;return shellPoint(join+nose*nt,side>0?theta:Math.PI-theta,.025);};b.tube(point(k/20),point((k+1)/20),cluster?.035:.026,[.94,.94,.85],{metal:0,rough:.4,emis:8});}
+
+  }else if(type==='highspeed'){
     // BF has a long black forehead mask, with a smaller glazed area inset above it.
     if(v.noseStyle==='CR400BF')paramSurface(b,(u,t)=>{const edge=Math.abs(t*2-1),z=join+nose*(.055+.72*u-.035*edge*edge),span=lerp(.38,.065,u),p=section(z,Math.PI*(.5+(t-.5)*span*2));return nosePointOffset(p,.085);},160,80,[.026,.032,.039],{metal:0,rough:.70});
     if(v.noseStyle==='CR400BF')for(const side of [-1,1])paramSurface(b,(u,t)=>{const z=join+nose*(.08+u*.60),spread=.10+.50*Math.sin(Math.PI*u),angle=side>0?-.09+t*spread:Math.PI+.09-t*spread;return nosePointOffset(section(z,angle),.045);},72,14,[.70,.54,.25],{metal:.48,rough:.32});
@@ -5910,7 +5933,7 @@ buildVehicle=function(v){
   if(type!=='coach'){
     // Emission tags are controlled by the lighting switch in the shader.
     for(const side of [-1,1]){
-      if(type==='highspeed'){
+      if(type==='highspeed'&&isBFZ){/* Dedicated BF-Z lamps are part of its front mask above. */}else if(type==='highspeed'){
         const lens=(u,t,outline)=>{const z=join+nose*lerp(noseLayout.lamps[0],noseLayout.lamps[1],u),spread=Math.sqrt(Math.max(0,1-(2*u-1)*(2*u-1)))*(outline?.033:.025),a=Math.PI*((side>0?noseLayout.angle:1-noseLayout.angle)+(t-.5)*2*spread),p=section(z,a);return v.noseStyle==='CR400BF'?nosePointOffset(p,outline?.125:.14):[p[0]*(outline?1.012:1.018),p[1]+(outline?.014:.026),p[2]];};
         paramSurface(b,(u,t)=>lens(u,t,true),28,6,[.32,.37,.41],{metal:.65,rough:.25});
         paramSurface(b,(u,t)=>lens(u,t,false),28,6,[.085,.14,.18],{metal:.3,rough:.12});
@@ -5932,7 +5955,7 @@ buildVehicle=function(v){
   if(v.coupler&&(type!=='highspeed'||ENV.cutaway||v.couplerDeployed))buildCoupler(b,couplers.front.y,couplers.front.z,1,cp);
   if(type==='highspeed'&&!ENV.cutaway&&!v.couplerDeployed){
     // A single recessed joint line avoids overlapping duplicate cap meshes.
-    const hatchStart=v.noseStyle==='CRH380A'?.88:v.noseStyle==='CR400BF'?.81:.90;
+    const hatchStart=v.noseStyle==='CRH380A'?.88:v.noseStyle==='CR400BF'?.81:isBFZ?.88:.90;
     for(let k=0;k<96;k++){const a=section(join+nose*hatchStart,k*Math.PI/48),c=section(join+nose*hatchStart,(k+1)*Math.PI/48);b.tube(a,c,.009,[.19,.21,.23],{metal:.1,rough:.65});}
   }
   PANTO_CAPTURE=null;_vehRef=null;return {buf:b,pantos,len:L,gauge:bogies[0]?.gauge||TRACK_GAUGE,bogies,type,couplers,modules};
@@ -6328,7 +6351,7 @@ initEnvironmentUI=function(){uiBeforeStream();STREAM.red=R.makeMesh(geoSphere(.1
  const box=document.createElement('div');box.style.cssText='position:absolute;left:12px;bottom:208px;z-index:35;background:#101d2be8;padding:7px;border-radius:8px;max-width:90%;font-size:12px';box.innerHTML='<span id="dispatchStatus">行车调度</span><br><select id="dispatchTrack" style="background:#172b3a"><option value="1">1道（正线）</option>'+Array.from({length:7},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'道</option>').join('')+'</select>';
  const button=(text,fn)=>{const b=document.createElement('button');b.className='btn';b.style.padding='4px 7px';b.textContent=text;b.onclick=fn;box.appendChild(b);};
  button('申请进站股道',()=>{const s=nextStation();if(Number($('dispatchTrack').value)>s.tracks){toast('本站没有该股道。','warn');return;}requestRoute();});button('ATP 语音/防护',()=>{STREAM.atp=!STREAM.atp;toast('ATP '+(STREAM.atp?'开启':'关闭'));});
- const style=document.createElement('select');style.id='noseStyle';style.style.background='#172b3a';for(const name of ['CRH380A','CR400AF','CR400BF','CRH2A'])style.add(new Option(name+' 车头',name));style.onchange=()=>{const v=curVeh();if(v){v.noseStyle=style.value;TRAIN.dirty=true;}};box.appendChild(style);
+ const style=document.createElement('select');style.id='noseStyle';style.style.background='#172b3a';for(const name of ['CR400BF-Z','CRH380A','CR400AF','CR400BF','CRH2A'])style.add(new Option(name+' 车头',name));style.onchange=()=>{const v=curVeh();if(v){v.noseStyle=style.value;TRAIN.dirty=true;}};box.appendChild(style);
  for(const [name,frequency] of [['高音风笛',520],['低音风笛',185],['中音风笛',330],['电笛',700]])button(name,()=>{unlockAudio();beep(frequency,1.2,'sine',.14);beep(frequency*1.25,1.2,'triangle',.07);noiseBurst(.15,frequency*3,.025,'bandpass');});$('viewport').appendChild(box);
 };
 
@@ -6336,7 +6359,7 @@ initEnvironmentUI=function(){uiBeforeStream();STREAM.red=R.makeMesh(geoSphere(.1
 const OPER={limit:350,priority:false,reason:'',lastWarning:0,traffic:[],towns:new Map(),clock:0};
 const oldStationFactory=routeStation;
 routeStation=function(index){const s=oldStationFactory(index),r=rnd((index+900000)*1297),counts=[3,4,6,8,13,16],tracks=counts[Math.floor(r()*counts.length)];return {...s,tracks,size:tracks>=8?2:1,side:r()>.5?1:-1,name:['东','西','南','北','新','临'][Math.floor(r()*6)]+['江湾','平川','海城','云岭','松湖','龙山','林港','安河'][Math.floor(r()*8)]+(tracks>=8?'枢纽':'')+'站·'+(index+1)};};
-function setNoseStyle(name){const v=curVeh();if(!v)return;v.noseStyle=name;if($('noseStyle'))$('noseStyle').value=name;v.paintStyle={CRH380A:'#1c5597',CR400AF:'#b71c36',CR400BF:'#c79835',CRH2A:'#2671bd'}[name];if(cabType(v)!=='highspeed'){const cab=PARTS.find(p=>p.arch==='nose');if(cab)v.cab=cab.id;}TRAIN.dirty=true;renderAll();}
+function setNoseStyle(name){const v=curVeh();if(!v)return;v.noseStyle=name;if($('noseStyle'))$('noseStyle').value=name;v.paintStyle={CRH380A:'#1c5597',CR400AF:'#b71c36',CR400BF:'#c79835','CR400BF-Z':'#b8172c',CRH2A:'#2671bd'}[name];if(cabType(v)!=='highspeed'){const cab=PARTS.find(p=>p.arch==='nose');if(cab)v.cab=cab.id;}TRAIN.dirty=true;renderAll();}
 
 function makeTown(index){const r=rnd((index+200000)*883),b=new Buf(),z0=index*WORLD.trackLen;const dense=index%4===0,count=dense?48:8+Math.floor(r()*12),side=r()>.5?1:-1;
  for(let i=0;i<count;i++){const x=side*(120+(i%6)*15),z=(Math.floor(i/6)-3)*23+(r()-.5)*8,h=dense?6+r()*14:3+r()*5,c=[.40+r()*.18,.40+r()*.12,.36+r()*.11];b.box(9,h,13,x,h/2,z,c,{metal:0,rough:.9});b.box(10,.30,14,x,h+.15,z,[.22,.26,.28],MAT.paint);for(let y=2;y<h-1;y+=2.8)for(const dz of [-4,0,4])b.box(.055,1.15,1.4,x-side*4.54,y,z+dz,[.10,.24,.32],{metal:.2,rough:.2});}
@@ -6344,7 +6367,7 @@ function makeTown(index){const r=rnd((index+200000)*883),b=new Buf(),z0=index*WO
 function makeTrafficTrain(style='CR400AF',count=8){count=clamp(Math.round(count),3,16);const total=count+2;
  const vehicles=Object.values(STATE.vehicles),head=vehicles.find(v=>cabType(v)==='highspeed'),coach=vehicles.find(v=>v.emuCoach);if(!head)return null;
  const merged=new Buf(),cutaway=ENV.cutaway;ENV.cutaway=false;let offset=0,previousLength=0;
- try{for(let i=0;i<total;i++){const v=JSON.parse(JSON.stringify(i===0||i===total-1?head:(coach||head)));if(i===0||i===total-1){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36',CR400BF:'#c79835',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}v.emuRearCab=false;v.reverseCab=false;setEMURole(v,i,i===0||i===total-1||i%3===0,head);const built=buildVehicle(v);if(i)offset+=(previousLength+built.len)/2+.6;previousLength=built.len;const model=M4.trs(0,0,-offset,0,i===total-1?Math.PI:0,0);merged.merge(built.buf,model);for(const p of built.pantos||[])merged.merge(p.buf,model);}}
+ try{for(let i=0;i<total;i++){const v=JSON.parse(JSON.stringify(i===0||i===total-1?head:(coach||head)));if(i===0||i===total-1){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36',CR400BF:'#c79835','CR400BF-Z':'#b8172c',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}v.emuRearCab=false;v.reverseCab=false;setEMURole(v,i,i===0||i===total-1||i%3===0,head);const built=buildVehicle(v);if(i)offset+=(previousLength+built.len)/2+.6;previousLength=built.len;const model=M4.trs(0,0,-offset,0,i===total-1?Math.PI:0,0);merged.merge(built.buf,model);for(const p of built.pantos||[])merged.merge(p.buf,model);}}
  finally{ENV.cutaway=cutaway;}
  const mesh=R.makeMerged(merged.v,merged.i,false);mesh.trainLength=offset+previousLength;mesh.carCount=count;mesh.totalVehicles=total;mesh.detailVertices=merged.v.length/13;return mesh;
 }
@@ -6456,7 +6479,7 @@ const depotDraw=drawWorld;
 drawWorld=function(){if(DEPARTURE.active&&['tow','fadeout'].includes(DEPARTURE.phase)){if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(DEPARTURE.tug)R.draw(DEPARTURE.tug,M4.trans(0,0,STATE.trainZ+TRAIN.totalLen/2+12));return;}depotDraw();if(STATE.mode!=='drive'&&DEPOT.mesh)R.draw(DEPOT.mesh,M4.ident());};
 const depotUI=initEnvironmentUI;initEnvironmentUI=function(){depotUI();initDepot();const css=document.createElement('style');css.textContent='#departureScreen{position:absolute;inset:0;background:#02050b;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#d6e5ef}#departureScreen[hidden]{display:none}#departureScreen h2{font-size:20px;font-weight:500}#departureScreen progress{width:min(420px,75%);height:12px;accent-color:#df9838}#departureScreen.tow{background:transparent;justify-content:flex-end;padding-bottom:110px;pointer-events:none}#departureScreen{transition:background-color 1.2s ease}#departureScreen.tow.fading{background:#02050b}#departureScreen.tow progress{display:none}#departureScreen.tow h2{display:none}#departureScreen.tow h2{background:#151f2bdf;padding:10px 18px;font-size:14px}.departing .dispatchStrip,.departing #hudTL,.departing #routeInfo{visibility:hidden}.departing #modeTabs{pointer-events:none}.departing #toastWrap{display:none}.workshopLabel{position:absolute;top:12px;left:185px;z-index:15;padding:8px;background:#132132db;color:#b7ccd9;font-size:12px}.driving-clean .workshopLabel{display:none}';document.head.appendChild(css);const screen=document.createElement('div');screen.id='departureScreen';screen.hidden=true;screen.innerHTML='<h2>正在加载</h2><progress max="100" value="0"></progress>';$('viewport').appendChild(screen);const label=document.createElement('div');label.className='workshopLabel';label.textContent='国铁试验中心 · 车辆整备实验室';$('viewport').appendChild(label);};
 // A loaded version keeps running until the player chooses to save and restart.
-const GAME_RELEASE='1.4.8',GAME_UPDATES={available:null,prompted:null,checking:false};
+const GAME_RELEASE='1.4.9',GAME_UPDATES={available:null,prompted:null,checking:false};
 async function checkGameUpdate(manual=false){if(GAME_UPDATES.checking)return;GAME_UPDATES.checking=true;try{if(location.protocol==='file:'){if(manual)toast('本地文件版请重新打开游戏文件；网页版本支持在线更新。');return;}const response=await fetch(new URL('version.json',location.href),{cache:'no-store'});if(!response.ok)throw Error('更新服务暂不可用');const latest=await response.json();if(typeof latest.version!=='string'||!/^\d+\.\d+\.\d+$/.test(latest.version))throw Error('版本信息无效');if(latest.version===GAME_RELEASE){if(manual)toast('已是最新版本 '+GAME_RELEASE);return;}GAME_UPDATES.available=latest;$('gameUpdateButton').textContent='更新 '+latest.version;if(manual||GAME_UPDATES.prompted!==latest.version){GAME_UPDATES.prompted=latest.version;const dialog=$('gameUpdateDialog');dialog.querySelector('p').textContent='发现版本 '+latest.version+'。更新后将重启游戏并恢复车辆存档，是否更新？选择稍后可继续运行当前版本。';if(!dialog.open)dialog.showModal();}}catch(e){if(manual)toast(e.message,'warn');}finally{GAME_UPDATES.checking=false;}}
 async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');if(window.HUOCHE_DESKTOP){const response=await fetch('/desktop/apply-update',{method:'POST',headers:{'X-Huoche-Desktop':'1'},body:JSON.stringify({version:GAME_UPDATES.available.version})});if(!response.ok)throw Error('下载更新失败，当前版本已保留');}const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}
 const updatesUI=initEnvironmentUI;initEnvironmentUI=function(){updatesUI();const css=document.createElement('style');css.textContent='#gameUpdateDialog{background:#101d2b;color:#dbe8f3;border:1px solid #42617a;border-radius:12px;padding:24px;max-width:460px}#gameUpdateDialog::backdrop{background:#020711aa}#gameUpdateDialog p{line-height:1.8;font-size:14px}#gameUpdateDialog .btnRow{margin-top:20px}';document.head.appendChild(css);const button=document.createElement('button');button.id='gameUpdateButton';button.className='btn';button.textContent='检查更新';button.onclick=()=>checkGameUpdate(true);$('topbar').appendChild(button);const dialog=document.createElement('dialog');dialog.id='gameUpdateDialog';dialog.innerHTML='<h3>游戏即将更新</h3><p></p><div class="btnRow"><button class="btn" id="deferGameUpdate">稍后，保留当前版本</button><button class="btn pri" id="confirmGameUpdate">更新并重启</button></div>';document.body.appendChild(dialog);$('deferGameUpdate').onclick=()=>dialog.close();$('confirmGameUpdate').onclick=applyGameUpdate;setTimeout(()=>checkGameUpdate(),5000);setInterval(()=>checkGameUpdate(),60000);setTimeout(()=>{if(sessionStorage.getItem('railwayResumeAfterUpdate')==='1'){sessionStorage.removeItem('railwayResumeAfterUpdate');loadGame();toast('更新完成，车辆存档已恢复。');}},1500);};
@@ -6522,7 +6545,7 @@ const isolatedWorld=drawWorld;drawWorld=function(){if(STATE.mode!=='drive'&&!DEP
 const distantDetails=updateEnvironment;updateEnvironment=function(dt){distantDetails(dt);if(STATE.mode!=='drive'&&!DEPARTURE.active){R.state.fogD=.00003;return;}for(const m of OPER.towns.values()){const distance=Math.abs(m.cityIndex*WORLD.trackLen-R.state.target[2]);if(distance>2500&&m.cityLODs?.[0]){R.freeMesh(m.cityLODs[0]);delete m.cityLODs[0];}}};
 
 const indoorUI=initEnvironmentUI;initEnvironmentUI=function(){indoorUI();$('routeScene')?.remove();const label=document.querySelector('.workshopLabel');if(label)label.textContent='列车实验场 · 整备装配车间';};
-const NOSE_LAYOUT={CR400AF:{window:[.16,.51],span:[.30,.25],lamps:[.60,.78],angle:.13,split:false},CR400BF:{window:[.08,.40],span:[.34,.30],lamps:[.25,.43],angle:.24,split:false},CRH380A:{window:[.15,.49],span:[.32,.25],lamps:[.47,.66],angle:.17,split:true},CRH2A:{window:[.18,.44],span:[.28,.23],lamps:[.60,.78],angle:.13,split:true}};
+const NOSE_LAYOUT={'CR400BF-Z':{window:[.08,.37],span:[.39,.36],lamps:[.40,.59],angle:.22},CR400AF:{window:[.16,.51],span:[.30,.25],lamps:[.60,.78],angle:.13,split:false},CR400BF:{window:[.08,.40],span:[.34,.30],lamps:[.25,.43],angle:.24,split:false},CRH380A:{window:[.15,.49],span:[.32,.25],lamps:[.47,.66],angle:.17,split:true},CRH2A:{window:[.18,.44],span:[.28,.23],lamps:[.60,.78],angle:.13,split:true}};
 const NOSE_REFERENCE_SECTIONS={
  CR400BF:[[0,1.475,3.98],[.16,1.47,3.92],[.36,1.43,3.47],[.56,1.32,2.75],[.76,1.14,2.42],[.93,.86,2.12],[1,.64,2.00]],
  CRH380A:[[0,1.475,3.98],[.12,1.46,3.94],[.30,1.35,3.57],[.48,1.18,3.02],[.65,.98,2.50],[.82,.73,2.18],[.96,.49,2.00],[1,.40,1.96]]
@@ -6530,11 +6553,12 @@ const NOSE_REFERENCE_SECTIONS={
 function referenceNoseProfile(points,t){let i=0;while(i<points.length-2&&t>points[i+1][0])i++;const a=points[i],b=points[i+1],h=b[0]-a[0],u=clamp((t-a[0])/h,0,1),u2=u*u,u3=u2*u;const slope=(n,k)=>{if(n===0)return 0;if(n===points.length-1)return 0;const p=points[n-1],c=points[n],q=points[n+1],d0=(c[k]-p[k])/(c[0]-p[0]),d1=(q[k]-c[k])/(q[0]-c[0]);return d0*d1<=0?0:2*d0*d1/(d0+d1);};return [1,2].map(k=>(2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*h*slope(i,k)+(-2*u3+3*u2)*b[k]+(u3-u2)*h*slope(i+1,k)).concat(1.26-.22*Math.pow(Math.min(1,t/.9),2)*(3-2*Math.min(1,t/.9)));}
 
 const stableEngineBed=updateEngineAudio;updateEngineAudio=function(){stableEngineBed();if(!SND.ready)return;const st=PHYS.stats||computeTrainStats();if(st.elecNeed){const t=SND.ctx.currentTime;SND.engGain.gain.cancelScheduledValues(t);SND.engGain.gain.setTargetAtTime(0,t,.025);if(ENV.motor){const speed=Math.abs(STATE.speed),active=STATE.mode==='drive'&&!STATE.crashed&&!SND.muted,load=Math.max(STATE.throttle,STATE.brake*.3),frequency=speed<15?65+speed*18:speed<45?180+speed*7:400+speed*3;ENV.motor.gain.cancelScheduledValues(t);ENV.motor.gain.setTargetAtTime(active?Math.min(.075,.004+load*.05+speed*.00025):0,t,.20);for(const tone of ENV.tones){tone.o.frequency.cancelScheduledValues(t);tone.o.frequency.setTargetAtTime(frequency*tone.multiple,t,.16);}}}SND.audioRevision='traction-2';};
-const matchedNose=setNoseStyle;setNoseStyle=function(name){matchedNose(name);const selected=curVeh();if(!selected||!STATE.consist.includes(selected.id)||!(selected.emuRearCab||STATE.consist[0]===selected.id))return;for(const id of [STATE.consist[0],STATE.consist[STATE.consist.length-1]]){const v=STATE.vehicles[id];if(v&&(v.emuRearCab||id===STATE.consist[0])){v.noseStyle=name;v.paintStyle={CRH380A:'#1c5597',CR400AF:'#b71c36',CR400BF:'#c79835',CRH2A:'#2671bd'}[name];}}TRAIN.dirty=true;};
+const matchedNose=setNoseStyle;setNoseStyle=function(name){matchedNose(name);const selected=curVeh();if(!selected||!STATE.consist.includes(selected.id)||!(selected.emuRearCab||STATE.consist[0]===selected.id))return;for(const id of [STATE.consist[0],STATE.consist[STATE.consist.length-1]]){const v=STATE.vehicles[id];if(v&&(v.emuRearCab||id===STATE.consist[0])){v.noseStyle=name;v.paintStyle={CRH380A:'#1c5597',CR400AF:'#b71c36',CR400BF:'#c79835','CR400BF-Z':'#b8172c',CRH2A:'#2671bd'}[name];}}TRAIN.dirty=true;};
 
 const couplerUI=initEnvironmentUI;initEnvironmentUI=function(){couplerUI();const box=document.querySelector('.dispatchStrip details>div');const button=document.createElement('button');button.className='btn';button.textContent='车头车钩罩开／关';button.onclick=()=>{const heads=STATE.consist.map(id=>STATE.vehicles[id]).filter(v=>cabType(v)==='highspeed');const deployed=!heads.some(v=>v.couplerDeployed);heads.forEach(v=>v.couplerDeployed=deployed);TRAIN.dirty=true;toast(deployed?'车钩已展开':'车钩已收回，头罩关闭');};box.appendChild(button);};
 // Dedicated closed noses: roof, plan and terminal cap are authored independently.
 const CLOSED_NOSE={
+ 'CR400BF-Z':{length:7.8,cap:.86,tip:1.72,sections:[[0,1.475,3.98],[.12,1.47,3.91],[.28,1.45,3.67],[.45,1.39,3.29],[.62,1.28,2.92],[.78,1.13,2.58],[.86,1.02,2.40]]},
  CR400AF:{length:7.6,cap:.88,tip:1.48,sections:[[0,1.475,3.98],[.14,1.46,3.93],[.34,1.34,3.55],[.54,1.12,2.94],[.74,.89,2.40],[.88,.68,2.14]]},
  CR400BF:{length:7.3,cap:.84,tip:1.68,sections:[[0,1.475,3.98],[.12,1.47,3.92],[.30,1.42,3.53],[.48,1.32,3.02],[.66,1.16,2.62],[.84,.87,2.36]]},
  CRH380A:{length:9.4,cap:.86,tip:1.78,sections:[[0,1.475,3.98],[.12,1.46,3.96],[.30,1.39,3.63],[.48,1.26,3.13],[.68,1.06,2.70],[.86,.82,2.48]]},
@@ -6542,6 +6566,8 @@ const CLOSED_NOSE={
 };
 function closedNoseProfile(style,t){const model=CLOSED_NOSE[style]||CLOSED_NOSE.CRH380A,t0=model.cap,last=model.sections[model.sections.length-1],bottom=1.06;if(t>=t0){const s=clamp((t-t0)/(1-t0),0,1),r=Math.sqrt(Math.max(0,1-s*s));return[last[1]*r,model.tip+(last[2]-model.tip)*r,model.tip-(model.tip-bottom)*r];}const profile=referenceNoseProfile(model.sections,t);profile[2]=lerp(1.26,bottom,Math.min(1,t/t0));return profile;}
 function nosePointOffset(point,amount){return[point[0]+Math.sign(point[0])*amount,point[1]+amount*.45,point[2]];}
+
+const bfzUI=initEnvironmentUI;initEnvironmentUI=function(){bfzUI();const settings=document.querySelector('.workshopTools details');const button=document.createElement('button');button.className='btn primary';button.textContent='试装 CR400BF-Z 车头';button.onclick=()=>{const head=STATE.vehicles[STATE.consist[0]];if(!head||cabType(head)!=='highspeed'){toast('请先选择高速列车编组。','warn');return;}for(const id of STATE.consist){const v=STATE.vehicles[id];if(cabType(v)==='highspeed'||v.emuCoach){v.noseStyle='CR400BF-Z';v.paintStyle='#b8172c';}}if($('noseStyle'))$('noseStyle').value='CR400BF-Z';TRAIN.dirty=true;PHYS.stats=null;renderAll();toast('已试装 CR400BF-Z：前后车头与车厢涂装已同步。');};settings.prepend(button);};
 
 function boot(){
   if(!R.ok){
