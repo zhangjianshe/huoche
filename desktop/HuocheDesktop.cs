@@ -95,7 +95,7 @@ internal static class HuocheDesktop {
                 };
                 core.NavigationCompleted+=(sender,args)=>{if(form.IsDisposed||closing)return;if(args.IsSuccess){status.Visible=false;view.Focus();}else{status.Text="游戏加载失败："+args.WebErrorStatus+"\n点击下方按钮重试。";status.Visible=true;status.BringToFront();retry.Visible=true;retry.BringToFront();}};
                 core.ProcessFailed+=(sender,args)=>{if(form.IsDisposed||closing)return;Log(new Exception("WebView2 process failed: "+args.ProcessFailedKind));status.Text="游戏引擎意外退出，请点击下方按钮重试。";status.Visible=true;status.BringToFront();retry.Visible=true;retry.BringToFront();};
-                core.WebMessageReceived+=(sender,args)=>{if(args.Source.StartsWith(origin+"/",StringComparison.Ordinal)&&args.TryGetWebMessageAsString()=="huoche:exit")form.Close();};
+                core.WebMessageReceived+=(sender,args)=>{if(!args.Source.StartsWith(origin+"/",StringComparison.Ordinal))return;var message=args.TryGetWebMessageAsString();if(message=="huoche:exit")form.Close();else if(message.StartsWith("huoche:title:",StringComparison.Ordinal))form.Text=message.Substring(13,Math.Min(240,message.Length-13));};
                 core.Navigate(origin+"/index.html");
             }catch(Exception error){Log(error);status.Text="游戏启动失败："+error.Message+"\n可点击下方按钮重试。";status.Visible=true;status.BringToFront();retry.Visible=true;retry.BringToFront();}
         };

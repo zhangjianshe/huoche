@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
@@ -27,7 +27,9 @@
     "test:noses": "node tests/nose-model.cjs",
     "test:railway": "node tests/rail-network.cjs",
     "test:rural": "node tests/rural-pacific.cjs",
-    "test:menu": "node tests/start-menu.cjs"
+    "test:menu": "node tests/start-menu.cjs",
+    "test:localization": "node tests/localization-quality.cjs",
+    "locales:embed": "node scripts/embed-locales.mjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",
