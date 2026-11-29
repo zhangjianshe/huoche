@@ -167,3 +167,9 @@ Adds a two-level start menu with Help and native Exit, a noninteractive live tra
 Station track counts now follow the nearby settlement classification: cities receive large stations, suburbs/towns smaller facilities, rural districts two or three tracks. Main-line sectors include gradual elevated and underground sections with shared train/rail/camera/shadow heights, viaduct piers, tunnel walls/roofs and terrain openings. Coastal water and mountain sectors interrupt the settlement/farmland pattern. These sectors are generated game scenery rather than a geographically surveyed network.
 
 `npm run test:menu` verifies startup preview, paused simulation, ten slots, new/continue/restart state, settlement station sizes, elevated/underground heights and WebGL rendering.
+
+## Factory arrival and menu presentation: 1.6.2
+
+Workshop entry after New/Continue (and return from driving) shows the factory title for 4.3 seconds followed by a 1.8-second fade; driving saves resume directly. The start-menu background cycles through six camera scenes including fast running, opposing traffic, tunnel, platform arrival and a coupling approach, separated by a one-second black interval. Menu buttons include secondary English labels. Settings persist menu language, render scale, vehicle tessellation, tree density, sky noise detail, canvas brightness and master volume. Menu language is separate from the Chinese in-game narrative.
+
+Station names now use place/direction/type names without numeric suffixes. Selected urban stations have airport terminals and a connecting concourse. The menu test covers settings persistence, model-detail geometry changes, factory arrival and rendering all six background scenes.
