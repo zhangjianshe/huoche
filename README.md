@@ -159,3 +159,11 @@ Automatic dispatch incidents now have a 25% chance once per ten-minute interval 
 Bridge approaches now start beyond the branch railway envelope; the old solid approach fill could intersect the connecting line. The bridge is raised with a clear span across both main tracks and the branch. City districts now occupy one tile in eight rather than six consecutive tiles, with fewer building rows and columns. Irrigated farmland includes plot boundaries, ditches, crop rows and near-field stalks; building clearance around roads remains reserved.
 
 Pacific assembly now has its own model rather than generic locomotive bogie placement: three coupled driving axles, two leading axles, one trailing axle and a separately positioned tender with its own wheelsets. The old untouched sample is migrated, edited wheel counts remain visible, the rigid-frame assembly accepts three driver axles, and removing the tender module removes the tender geometry and shortens the vehicle. Boiler bands, pipes, cab steps, running boards, axle pins, rods and coal detail were added.
+
+## Main menu, saves and route sectors: 1.6.0
+
+Adds a two-level start menu with Help and native Exit, a noninteractive live train camera background and a one-second black interval between loops. The simulation pauses while menus are open. Ten local slots preserve construction plus driving position, consumables, direction and selected route; Continue chooses the newest slot, New uses a fresh sample project, and the original single save is migrated without deletion. In-game controls provide slot saving, 1x/2x/4x speed, restart of the current session checkpoint and return to the start menu.
+
+Station track counts now follow the nearby settlement classification: cities receive large stations, suburbs/towns smaller facilities, rural districts two or three tracks. Main-line sectors include gradual elevated and underground sections with shared train/rail/camera/shadow heights, viaduct piers, tunnel walls/roofs and terrain openings. Coastal water and mountain sectors interrupt the settlement/farmland pattern. These sectors are generated game scenery rather than a geographically surveyed network.
+
+`npm run test:menu` verifies startup preview, paused simulation, ten slots, new/continue/restart state, settlement station sizes, elevated/underground heights and WebGL rendering.

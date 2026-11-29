@@ -559,13 +559,15 @@ function G(key,f){ if(!GEOCACHE[key]) GEOCACHE[key]=f(); return GEOCACHE[key]; }
 const VS_MAIN=`
 attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol; attribute vec4 aMat;
 uniform mat4 uVP; uniform mat4 uModel; uniform mat3 uN3; uniform mat4 uLightVP;
+uniform vec2 uRouteGrade;uniform float uElevate;
+float routeLift(float z){float a=z+uRouteGrade.x;float sector=floor((a+3000.0)/6000.0);float d=abs(a-sector*6000.0);float kind=mod(sector,4.0);float h=kind<.5?0.0:kind<1.5?9.0:kind<2.5?0.0:-8.0;return h*(1.0-smoothstep(300.0,1050.0,d))*uRouteGrade.y;}
 uniform vec3 uRailCurve;
 float railX(float z){return uRailCurve.z*(180.0*sin(z*.0007+uRailCurve.x)+70.0*sin(z*.0011+uRailCurve.y));}
 float railSlope(float z){return uRailCurve.z*(.126*cos(z*.0007+uRailCurve.x)+.077*cos(z*.0011+uRailCurve.y));}
 varying vec3 vLocal; varying vec3 vN; varying vec3 vC; varying vec3 vW; varying vec4 vM; varying vec4 vL;
 void main(){
   vec4 w=uModel*vec4(aPos,1.0);
-  vec3 normal=uN3*aNrm;normal.z-=railSlope(w.z)*normal.x;w.x+=railX(w.z);
+  vec3 normal=uN3*aNrm;normal.z-=railSlope(w.z)*normal.x+max(uElevate,0.0)*(routeLift(w.z+.5)-routeLift(w.z-.5))*normal.y;w.y+=max(uElevate,0.0)*routeLift(w.z);w.x+=railX(w.z);
   vLocal=aPos; vW=w.xyz; vN=normalize(normal); vC=aCol; vM=aMat; vL=uLightVP*w;
   gl_Position=uVP*w;
 }`;
@@ -581,6 +583,11 @@ uniform vec3 uFog; uniform float uFogD; uniform sampler2D uShMap; uniform float 
 uniform vec2 uShTexel; uniform float uAlpha; uniform float uProc; uniform float uTime;
 uniform vec2 uTrainSpan; uniform vec3 uHeadPos; uniform float uHeadDir; uniform float uLights; uniform float uReverse;
 uniform vec2 uRes; uniform float uVig; uniform float uWet; uniform float uSnow;
+uniform vec2 uRouteGrade;uniform float uElevate;
+float routeLift(float z){float a=z+uRouteGrade.x;float sector=floor((a+3000.0)/6000.0);float d=abs(a-sector*6000.0);float kind=mod(sector,4.0);float h=kind<.5?0.0:kind<1.5?9.0:kind<2.5?0.0:-8.0;return h*(1.0-smoothstep(300.0,1050.0,d))*uRouteGrade.y;}
+uniform vec3 uRailCurve;
+float railX(float z){return uRailCurve.z*(180.0*sin(z*.0007+uRailCurve.x)+70.0*sin(z*.0011+uRailCurve.y));}
+float railSlope(float z){return uRailCurve.z*(.126*cos(z*.0007+uRailCurve.x)+.077*cos(z*.0011+uRailCurve.y));}
 float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
@@ -602,6 +609,7 @@ float shadowCalc(){
 }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
 void main(){
+  if(uElevate==0.0&&routeLift(vW.z)<-.4&&abs(vW.x-railX(vW.z)+2.6)<9.5&&vW.y>-.9&&vW.y<.45)discard;
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   vec3 V=normalize(uCam-vW); vec3 L=normalize(-uLD);
   float metal=vM.x, rough=clamp(vM.y,0.04,1.0), emis=vM.z, alpha=vM.w*uAlpha;
@@ -682,10 +690,12 @@ void main(){
   gl_FragColor=vec4(col,alpha);
 }`;
 const VS_DEPTH=`attribute vec3 aPos; uniform mat4 uVP; uniform mat4 uModel;
+uniform vec2 uRouteGrade;uniform float uElevate;
+float routeLift(float z){float a=z+uRouteGrade.x;float sector=floor((a+3000.0)/6000.0);float d=abs(a-sector*6000.0);float kind=mod(sector,4.0);float h=kind<.5?0.0:kind<1.5?9.0:kind<2.5?0.0:-8.0;return h*(1.0-smoothstep(300.0,1050.0,d))*uRouteGrade.y;}
 uniform vec3 uRailCurve;
 float railX(float z){return uRailCurve.z*(180.0*sin(z*.0007+uRailCurve.x)+70.0*sin(z*.0011+uRailCurve.y));}
 float railSlope(float z){return uRailCurve.z*(.126*cos(z*.0007+uRailCurve.x)+.077*cos(z*.0011+uRailCurve.y));}
-void main(){ vec4 w=uModel*vec4(aPos,1.0);w.x+=railX(w.z);gl_Position=uVP*w; }`;
+void main(){ vec4 w=uModel*vec4(aPos,1.0);w.y+=max(uElevate,0.0)*routeLift(w.z);w.x+=railX(w.z);gl_Position=uVP*w; }`;
 const FS_DEPTH=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -880,8 +890,8 @@ const R=(function(){
   function isMobile(){return !window.HUOCHE_DESKTOP&&window.innerWidth<900;}
 
   function begin(camPos,proj){
-    camPos=[camPos[0]+railwayCurve(camPos[2]),camPos[1],camPos[2]-(R.originZ||0)];state.cam=camPos;state.proj=proj;
-    state.view=M4.lookAt(camPos[0],camPos[1],camPos[2],state.target[0]+railwayCurve(state.target[2]),state.target[1],state.target[2]-(R.originZ||0),0,1,0);
+    camPos=[camPos[0]+railwayCurve(camPos[2]),camPos[1]+routeElevation(state.target[2]),camPos[2]-(R.originZ||0)];state.cam=camPos;state.proj=proj;
+    state.view=M4.lookAt(camPos[0],camPos[1],camPos[2],state.target[0]+railwayCurve(state.target[2]),state.target[1]+routeElevation(state.target[2]),state.target[2]-(R.originZ||0),0,1,0);
     state.vp=M4.mul(proj,state.view);
     state.invVP=invM4(state.vp);
     opaque.length=0;trans.length=0;
@@ -889,7 +899,7 @@ const R=(function(){
   state.target=[0,1,0];
   function draw(mesh,model,alphaOverride){
     if(!mesh)return;
-    if(mesh.parts){for(const p of mesh.parts){p.proc=mesh.proc;p.castShadow=mesh.castShadow;draw(p,model||mesh.model,alphaOverride);}return;}
+    if(mesh.parts){for(const p of mesh.parts){p.proc=mesh.proc;p.castShadow=mesh.castShadow;p.railGrade=mesh.railGrade;p.keepTerrain=mesh.keepTerrain;draw(p,model||mesh.model,alphaOverride);}return;}
     const renderModel=new Float32Array(model||mesh.model);renderModel[14]-=R.originZ||0;
     const rec={m:mesh,model:renderModel,ao:alphaOverride};
     if(mesh._ao!==undefined&&alphaOverride===undefined)rec.ao=mesh._ao; else if(alphaOverride===undefined)mesh._ao=undefined;
@@ -905,13 +915,13 @@ const R=(function(){
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2.0);
     gl.useProgram(P_DEPTH.p);
-    gl.uniform3fv(P_DEPTH.u.uRailCurve,railwayCurveUniform());
+    gl.uniform3fv(P_DEPTH.u.uRailCurve,railwayCurveUniform());gl.uniform2fv(P_DEPTH.u.uRouteGrade,routeGradeUniform());
     gl.uniformMatrix4fv(P_DEPTH.u.uVP,false,state.lightVP);
     gl.enableVertexAttribArray(0);gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(3);
     for(const rec of opaque){
       const m=rec.m;
       if(!m.castShadow)continue;
-      gl.uniformMatrix4fv(P_DEPTH.u.uModel,false,rec.model);
+      gl.uniform1f(P_DEPTH.u.uElevate,rec.m.railGrade?1:rec.m.keepTerrain?-1:0);gl.uniformMatrix4fv(P_DEPTH.u.uModel,false,rec.model);
       bindMain(m,P_DEPTH);
       gl.drawElements(gl.TRIANGLES,m.count,m.type,0);
     }
@@ -938,7 +948,7 @@ const R=(function(){
     gl.clear(gl.DEPTH_BUFFER_BIT);
     passSky();
     gl.useProgram(P_MAIN.p);
-    gl.uniform3fv(P_MAIN.u.uRailCurve,railwayCurveUniform());
+    gl.uniform3fv(P_MAIN.u.uRailCurve,railwayCurveUniform());gl.uniform2fv(P_MAIN.u.uRouteGrade,routeGradeUniform());
     gl.uniformMatrix4fv(P_MAIN.u.uVP,false,state.vp);
     gl.uniformMatrix4fv(P_MAIN.u.uLightVP,false,state.lightVP);
     gl.uniform3fv(P_MAIN.u.uCam,state.cam);
@@ -954,7 +964,7 @@ const R=(function(){
     const head=CONTROL.direction<0?TRAIN.cars[TRAIN.cars.length-1]:TRAIN.cars[0];
     const dir=CONTROL.direction<0?-1:1;
     const hz=head?head.z-TRAIN.totalLen/2+(STATE.mode==='drive'?STATE.trainZ:0)+dir*head.len/2:0;
-    gl.uniform3fv(P_MAIN.u.uHeadPos,[stationPath(hz)+railwayCurve(hz),2.05,hz-(R.originZ||0)]);gl.uniform1f(P_MAIN.u.uHeadDir,dir);gl.uniform1f(P_MAIN.u.uLights,CONTROL.lights?(ENV.tunnel?1:0.35):0);gl.uniform1f(P_MAIN.u.uReverse,dir<0?1:0);
+    gl.uniform3fv(P_MAIN.u.uHeadPos,[stationPath(hz)+railwayCurve(hz),2.05+routeElevation(hz),hz-(R.originZ||0)]);gl.uniform1f(P_MAIN.u.uHeadDir,dir);gl.uniform1f(P_MAIN.u.uLights,CONTROL.lights?(ENV.tunnel?1:0.35):0);gl.uniform1f(P_MAIN.u.uReverse,dir<0?1:0);
     gl.uniform1f(P_MAIN.u.uWet,/雨/.test(STATE.weather)?0.85:0);gl.uniform1f(P_MAIN.u.uSnow,/雪/.test(STATE.weather)?0.85:0);
     gl.uniform2f(P_MAIN.u.uShTexel,1/SHSIZE,1/SHSIZE);
     gl.uniform1f(P_MAIN.u.uShOn,shOn);
@@ -967,7 +977,7 @@ const R=(function(){
     gl.disable(gl.BLEND);gl.depthMask(true);
     for(const rec of opaque){
       const m=rec.m;
-      gl.uniformMatrix4fv(P_MAIN.u.uModel,false,rec.model);
+      gl.uniform1f(P_MAIN.u.uElevate,rec.m.railGrade?1:rec.m.keepTerrain?-1:0);gl.uniformMatrix4fv(P_MAIN.u.uModel,false,rec.model);
       gl.uniformMatrix3fv(P_MAIN.u.uN3,false,M4.n3(rec.model));
       gl.uniform1f(P_MAIN.u.uAlpha,1);
       gl.uniform1f(P_MAIN.u.uProc,m.proc||0);
@@ -979,7 +989,7 @@ const R=(function(){
     trans.sort((a,b)=>dist2(b.model)-dist2(a.model));
     for(const rec of trans){
       const m=rec.m;
-      gl.uniformMatrix4fv(P_MAIN.u.uModel,false,rec.model);
+      gl.uniform1f(P_MAIN.u.uElevate,rec.m.railGrade?1:rec.m.keepTerrain?-1:0);gl.uniformMatrix4fv(P_MAIN.u.uModel,false,rec.model);
       gl.uniformMatrix3fv(P_MAIN.u.uN3,false,M4.n3(rec.model));
       gl.uniform1f(P_MAIN.u.uAlpha,rec.ao===undefined?1:rec.ao);
       gl.uniform1f(P_MAIN.u.uProc,m.proc||0);
@@ -994,7 +1004,7 @@ const R=(function(){
   }
   function frame(lightTarget,lightRange){
     // 正交光源矩阵
-    lightTarget=[lightTarget[0]+railwayCurve(lightTarget[2]),lightTarget[1],lightTarget[2]];
+    lightTarget=[lightTarget[0]+railwayCurve(lightTarget[2]),lightTarget[1]+routeElevation(lightTarget[2]),lightTarget[2]];
     const ld=state.lightDir;
     const ex=lightTarget[0]-ld[0]*lightRange, ey=lightTarget[1]-ld[1]*lightRange, ez=lightTarget[2]-(R.originZ||0)-ld[2]*lightRange;
     const v=M4.lookAt(ex,ey,ez,lightTarget[0],lightTarget[1],lightTarget[2]-(R.originZ||0),0,1,0);
@@ -5402,6 +5412,7 @@ function frame(ts){
   let dt=(ts-lastT)/1000;lastT=ts;
   if(dt>0.1)dt=0.1;
   R.state.time=ts/1000;
+  dt*=START_MENU.visible?0:START_MENU.rate;
   handleKeys(dt);
   physicsAcc+=dt;
   while(physicsAcc>=1/120){stepPhysics(1/120);physicsAcc-=1/120;}
@@ -6492,7 +6503,7 @@ const depotDraw=drawWorld;
 drawWorld=function(){if(DEPARTURE.active&&['tow','fadeout'].includes(DEPARTURE.phase)){if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(DEPARTURE.tug)R.draw(DEPARTURE.tug,M4.trans(0,0,STATE.trainZ+TRAIN.totalLen/2+12));return;}depotDraw();if(STATE.mode!=='drive'&&DEPOT.mesh)R.draw(DEPOT.mesh,M4.ident());};
 const depotUI=initEnvironmentUI;initEnvironmentUI=function(){depotUI();initDepot();const css=document.createElement('style');css.textContent='#departureScreen{position:absolute;inset:0;background:#02050b;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#d6e5ef}#departureScreen[hidden]{display:none}#departureScreen h2{font-size:20px;font-weight:500}#departureScreen progress{width:min(420px,75%);height:12px;accent-color:#df9838}#departureScreen.tow{background:transparent;justify-content:flex-end;padding-bottom:110px;pointer-events:none}#departureScreen{transition:background-color 1.2s ease}#departureScreen.tow.fading{background:#02050b}#departureScreen.tow progress{display:none}#departureScreen.tow h2{display:none}#departureScreen.tow h2{background:#151f2bdf;padding:10px 18px;font-size:14px}.departing .dispatchStrip,.departing #hudTL,.departing #routeInfo{visibility:hidden}.departing #modeTabs{pointer-events:none}.departing #toastWrap{display:none}.workshopLabel{position:absolute;top:12px;left:185px;z-index:15;padding:8px;background:#132132db;color:#b7ccd9;font-size:12px}.driving-clean .workshopLabel{display:none}';document.head.appendChild(css);const screen=document.createElement('div');screen.id='departureScreen';screen.hidden=true;screen.innerHTML='<h2>正在加载</h2><progress max="100" value="0"></progress>';$('viewport').appendChild(screen);const label=document.createElement('div');label.className='workshopLabel';label.textContent='国铁试验中心 · 车辆整备实验室';$('viewport').appendChild(label);};
 // A loaded version keeps running until the player chooses to save and restart.
-const GAME_RELEASE='1.5.1',GAME_UPDATES={available:null,prompted:null,checking:false};
+const GAME_RELEASE='1.6.0',GAME_UPDATES={available:null,prompted:null,checking:false};
 async function checkGameUpdate(manual=false){if(GAME_UPDATES.checking)return;GAME_UPDATES.checking=true;try{if(location.protocol==='file:'){if(manual)toast('本地文件版请重新打开游戏文件；网页版本支持在线更新。');return;}const response=await fetch(new URL('version.json',location.href),{cache:'no-store'});if(!response.ok)throw Error('更新服务暂不可用');const latest=await response.json();if(typeof latest.version!=='string'||!/^\d+\.\d+\.\d+$/.test(latest.version))throw Error('版本信息无效');if(latest.version===GAME_RELEASE){if(manual)toast('已是最新版本 '+GAME_RELEASE);return;}GAME_UPDATES.available=latest;$('gameUpdateButton').textContent='更新 '+latest.version;if(manual||GAME_UPDATES.prompted!==latest.version){GAME_UPDATES.prompted=latest.version;const dialog=$('gameUpdateDialog');dialog.querySelector('p').textContent='发现版本 '+latest.version+'。更新后将重启游戏并恢复车辆存档，是否更新？选择稍后可继续运行当前版本。';if(!dialog.open)dialog.showModal();}}catch(e){if(manual)toast(e.message,'warn');}finally{GAME_UPDATES.checking=false;}}
 async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');if(window.HUOCHE_DESKTOP){const response=await fetch('/desktop/apply-update',{method:'POST',headers:{'X-Huoche-Desktop':'1'},body:JSON.stringify({version:GAME_UPDATES.available.version})});if(!response.ok)throw Error('下载更新失败，当前版本已保留');}const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}
 const updatesUI=initEnvironmentUI;initEnvironmentUI=function(){updatesUI();const css=document.createElement('style');css.textContent='#gameUpdateDialog{background:#101d2b;color:#dbe8f3;border:1px solid #42617a;border-radius:12px;padding:24px;max-width:460px}#gameUpdateDialog::backdrop{background:#020711aa}#gameUpdateDialog p{line-height:1.8;font-size:14px}#gameUpdateDialog .btnRow{margin-top:20px}';document.head.appendChild(css);const button=document.createElement('button');button.id='gameUpdateButton';button.className='btn';button.textContent='检查更新';button.onclick=()=>checkGameUpdate(true);$('topbar').appendChild(button);const dialog=document.createElement('dialog');dialog.id='gameUpdateDialog';dialog.innerHTML='<h3>游戏即将更新</h3><p></p><div class="btnRow"><button class="btn" id="deferGameUpdate">稍后，保留当前版本</button><button class="btn pri" id="confirmGameUpdate">更新并重启</button></div>';document.body.appendChild(dialog);$('deferGameUpdate').onclick=()=>dialog.close();$('confirmGameUpdate').onclick=applyGameUpdate;setTimeout(()=>checkGameUpdate(),5000);setInterval(()=>checkGameUpdate(),60000);setTimeout(()=>{if(sessionStorage.getItem('railwayResumeAfterUpdate')==='1'){sessionStorage.removeItem('railwayResumeAfterUpdate');loadGame();toast('更新完成，车辆存档已恢复。');}},1500);};
@@ -6527,7 +6538,7 @@ const rearCabCamera=updateCamera;updateCamera=function(dt){rearCabCamera(dt);if(
 // Stable, kilometre-long districts; detailed facades are loaded only near the camera.
 function cityDistrict(index){const kind=['city','suburb','rural','rural','town','rural','rural','rural'][((index%8)+8)%8];return {kind,span:WORLD.trackLen,index};}
 function cityChunk(index,lod){const b=new Buf(),district=cityDistrict(index),kind=district.kind,city=kind==='city',rural=kind==='rural',r=rnd(Math.imul(index+200000,1597334677));r();r();const rows=city?22:rural?16:20,cols=city?3:rural?1:2;let buildings=0,towers=0;
- for(const side of [-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const occupied=r(),w=12+r()*12,d=17+r()*10,high=city&&r()>.86,h=high?45+r()*55:rural?3+r()*3:kind==='town'?5+r()*10:9+r()*20,x=side*(138+col*47),z=-(rows-1)*22+row*44,shade=r();if(occupied>(rural?.14:city?.78:.52)||railwayReserved(x,index*WORLD.trackLen+z,w,d))continue;buildings++;if(high)towers++;const color=high?[.34+shade*.12,.42+shade*.12,.47+shade*.12]:[.51+shade*.15,.48+shade*.16,.42+shade*.17],mat={metal:high?.24:.04,rough:high?.45:.86};
+ for(const side of [-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const occupied=r(),w=12+r()*12,d=17+r()*10,high=city&&r()>.86,h=high?45+r()*55:rural?3+r()*3:kind==='town'?5+r()*10:9+r()*20,x=side*(138+col*47),z=-(rows-1)*22+row*44,shade=r();if(cityDistrict(index).scenery==='coast'||occupied>(rural?.14:city?.78:.52)||railwayReserved(x,index*WORLD.trackLen+z,w,d))continue;buildings++;if(high)towers++;const color=high?[.34+shade*.12,.42+shade*.12,.47+shade*.12]:[.51+shade*.15,.48+shade*.16,.42+shade*.17],mat={metal:high?.24:.04,rough:high?.45:.86};
  b.box(w,h,d,x,h/2,z,color,mat);b.box(w+.65,.35,d+.65,x,h+.18,z,[.28,.31,.33],MAT.paint);if(lod===2)continue;
  b.box(w+.4,.45,d+.4,x,.22,z,[.39,.41,.42],MAT.paint);if(high)b.box(w+3,4.2,d+3,x,2.1,z,[.38,.44,.48],mat);
  const floors=Math.max(1,Math.floor(h/3.4)),ww=w/(Math.max(2,Math.floor(w/4.2))),dd=d/Math.max(3,Math.floor(d/4.4));
@@ -6659,6 +6670,47 @@ function buildPacificAssembly(v){
 }
 
 
+const START_MENU={visible:true,page:'home',rate:1,slot:0,baseline:null,checkpoint:null,previewStart:performance.now(),slotAction:'load'};
+const runtimeSaveKeys=['trainZ','speed','throttle','brake','time','coal','water','fuel','batt','boiler','dist','weather','night','crashed','failReason'];
+function readSlots(){try{const d=JSON.parse(localStorage.getItem('railwaySlotsV1')||'[]');return Array.from({length:10},(_,i)=>d[i]||null);}catch{return Array(10).fill(null);}}
+function writeSlots(slots){localStorage.setItem('railwaySlotsV1',JSON.stringify(slots));}
+function snapshotRun(){return {mode:STATE.mode,direction:CONTROL.direction,route:STREAM.route,branch:RAIL_NETWORK.active,decisions:[...RAIL_NETWORK.decisions],state:Object.fromEntries(runtimeSaveKeys.map(k=>[k,STATE[k]]))};}
+const singleSave=saveGame;saveGame=function(){if(START_MENU.visible)return true;if(!singleSave())return false;try{const slots=readSlots();slots[START_MENU.slot]={name:'存档 '+(START_MENU.slot+1),updated:Date.now(),data:JSON.parse(localStorage.getItem('kerbalRailwaySave')),run:snapshotRun()};writeSlots(slots);return true;}catch(e){toast('存档位保存失败，请检查本机存储空间。','bad');return false;}};
+function leaveStartMenu(){START_MENU.visible=false;document.body.classList.remove('start-menu-open');$('railwayMenu').hidden=true;lastT=0;physicsAcc=0;START_MENU.rate=1;document.querySelector('#menuRate').value='1';}
+function enterStartMenu(page='home'){if(!START_MENU.visible){saveGame();STATE.throttle=0;START_MENU.checkpoint=START_MENU.checkpoint||JSON.stringify({state:STATE,run:snapshotRun()});}START_MENU.visible=true;document.body.classList.add('start-menu-open');START_MENU.page=page;$('railwayMenu').hidden=false;menuPage(page);}
+function restoreSlot(index){const slot=readSlots()[index];if(!slot){toast('这个存档位是空的。','warn');return false;}START_MENU.slot=index;localStorage.setItem('kerbalRailwaySave',JSON.stringify(slot.data));leaveStartMenu();STATE.mode='build';loadGame();if(slot.run){Object.assign(STATE,slot.run.state);CONTROL.direction=slot.run.direction||1;if(slot.run.mode==='drive'){STATE.mode='drive';STATE.tab='drive';document.body.classList.add('driving-clean');}STREAM.route=slot.run.route||null;STREAM.request=null;STREAM.transition=null;RAIL_NETWORK.active=slot.run.branch||null;RAIL_NETWORK.decisions=new Map(slot.run.decisions||[]);OPER.moving=null;OPER.clock=STATE.time;OPER.previousPlayerZ=STATE.trainZ;}TRAIN.dirty=true;PHYS.stats=null;rebuildTrainMeshes();renderAll();START_MENU.checkpoint=JSON.stringify({state:STATE,run:snapshotRun()});return true;}
+function continueLatest(){const slots=readSlots();let latest=-1;for(let i=0;i<10;i++)if(slots[i]&&(latest<0||slots[i].updated>slots[latest].updated))latest=i;if(latest<0){menuPage('new');return;}restoreSlot(latest);}
+function resetSession(){if(!START_MENU.checkpoint)return;const d=JSON.parse(START_MENU.checkpoint);Object.assign(STATE,d.state);CONTROL.direction=d.run.direction||1;STATE.crashed=false;STATE.failReason='';STATE.throttle=0;STATE.brake=1;STREAM.route=d.run.route||null;STREAM.transition=null;RAIL_NETWORK.active=d.run.branch||null;OPER.moving=null;OPER.collision=null;OPER.incident=null;RAIL_NETWORK.decisions=new Map(d.run.decisions||[]);TRAIN.dirty=true;PHYS.stats=null;rebuildTrainMeshes();closeModal('modalFail');leaveStartMenu();renderAll();toast('已回到本次开始时的状态。');}
+function newSlot(index){const slots=readSlots();if(slots[index]&&!confirm('此存档位已有进度，确定用新游戏覆盖它吗？'))return;const baseline=JSON.parse(START_MENU.baseline);Object.assign(STATE,baseline);STATE.mode='build';STATE.tab='parts';STATE.speed=0;STATE.trainZ=0;STATE.time=0;STATE.throttle=0;STATE.crashed=false;STATE.failReason='';START_MENU.slot=index;STREAM.route=null;STREAM.transition=null;RAIL_NETWORK.active=null;RAIL_NETWORK.decisions.clear();OPER.moving=null;OPER.collision=null;OPER.incident=null;DEPARTURE.active=false;leaveStartMenu();switchTab('parts');TRAIN.dirty=true;PHYS.stats=null;rebuildTrainMeshes();renderAll();START_MENU.checkpoint=JSON.stringify({state:STATE,run:snapshotRun()});saveGame();}
+function menuButton(label,fn){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=fn;return b;}
+function menuPage(page){START_MENU.page=page;const panel=$('railwayMenuPanel');panel.replaceChildren();const title=document.createElement('h1');title.textContent='坎巴拉火车计划';panel.appendChild(title);const sub=document.createElement('p');sub.textContent=page==='home'?'建造你的列车，驶向远方':page==='game'?'选择旅程':page==='help'?'驾驶与建造帮助':page==='new'?'选择新游戏的存档位':'选择存档';panel.appendChild(sub);
+ if(page==='home'){panel.append(menuButton('游戏',()=>menuPage('game')),menuButton('帮助',()=>menuPage('help')),menuButton('退出游戏',()=>{if(!START_MENU.visible)saveGame();if(window.chrome?.webview)window.chrome.webview.postMessage('huoche:exit');else window.close();}));}
+ else if(page==='game'){panel.append(menuButton('继续游戏 · 最新存档',continueLatest),menuButton('读取存档',()=>menuPage('load')),menuButton('新建游戏',()=>menuPage('new')),menuButton('返回桌面',()=>menuPage('home')));}
+ else if(page==='help'){const text=document.createElement('p');text.textContent='W 加速，A 制动，D 缓解；停车后可换向。装配车间搭建列车，编组场调整车辆。进站前向调度申请股道。右上角可保存、调整倍速、回到本次开始或返回桌面。存档保存在本机，共十个位置。';panel.append(text,menuButton('返回',()=>menuPage('home')));}
+ else{readSlots().forEach((slot,i)=>{const text=(i+1)+'. '+(slot?slot.name+' · '+new Date(slot.updated).toLocaleString('zh-CN'):'空存档位');panel.appendChild(menuButton(text,()=>page==='new'?newSlot(i):page==='save'?(()=>{START_MENU.slot=i;leaveStartMenu();saveGame();})():restoreSlot(i)));});panel.append(menuButton('返回',()=>menuPage('game')));}}
+const menuUIBase=initEnvironmentUI;initEnvironmentUI=function(){menuUIBase();document.body.classList.add('start-menu-open');START_MENU.baseline=JSON.stringify(STATE);const slots=readSlots();if(!slots.some(Boolean)){try{const old=localStorage.getItem('kerbalRailwaySave');if(old){slots[0]={name:'原有存档',updated:Date.now(),data:JSON.parse(old)};writeSlots(slots);}}catch{}}
+ const style=document.createElement('style');style.textContent='body.start-menu-open #factoryIntro,body.start-menu-open #leftPanel,body.start-menu-open #rightPanel,body.start-menu-open #topbar,body.start-menu-open #sessionTools{display:none!important}body.start-menu-open #viewport{position:fixed;inset:0}body.start-menu-open #viewport>*:not(canvas){visibility:hidden}#railwayMenu{position:fixed;inset:0;z-index:10000;background:linear-gradient(90deg,#06101ee8,transparent 85%);display:flex;align-items:center;color:#fff}#railwayMenu[hidden]{display:none}#railwayMenuPanel{margin-left:7vw;max-width:550px;max-height:90vh;overflow:auto;padding:25px;display:flex;flex-direction:column;gap:10px}#railwayMenuPanel h1{font-size:36px;margin:0}#railwayMenuPanel p{line-height:1.7;color:#b9c9dc}#railwayMenuPanel button{text-align:left;padding:12px 25px;min-width:280px;background:#112235cc}#menuBlack{position:fixed;inset:0;z-index:-1;background:black;pointer-events:none}#sessionTools{position:fixed;right:12px;top:58px;z-index:80;background:#0d1c2ddd;padding:5px;border-radius:8px}';document.head.appendChild(style);
+ const menu=document.createElement('div');menu.id='railwayMenu';menu.innerHTML='<div id="menuBlack"></div><div id="railwayMenuPanel"></div>';document.body.appendChild(menu);const tools=document.createElement('div');tools.id='sessionTools';tools.append(menuButton('保存游戏',()=>{START_MENU.visible=true;document.body.classList.add('start-menu-open');menu.hidden=false;menuPage('save');}),menuButton('回到开始',()=>{if(confirm('回到本次开始时的状态？未保存的进度会丢失。'))resetSession();}),menuButton('返回桌面',()=>enterStartMenu()));const rate=document.createElement('select');rate.id='menuRate';for(const n of [1,2,4])rate.add(new Option(n+' 倍速',n));rate.onchange=()=>START_MENU.rate=Number(rate.value);tools.appendChild(rate);document.body.appendChild(tools);menuPage('home');};
+const menuCamera=updateCamera;updateCamera=function(dt){if(!START_MENU.visible){menuCamera(dt);return;}const t=((performance.now()-START_MENU.previewStart)/1000)%20,phase=Math.min(t,18),z=phase*14,target=[0,2.8,z+TRAIN.totalLen/2-8],cam=[12+Math.sin(phase*.15)*7,4.2+Math.sin(phase*.1)*2,target[2]+28-phase*3];R.state.target=target;R.begin(cam,M4.persp(52,R.cv.width/R.cv.height,.7,8000));R.frame(target,Math.max(90,TRAIN.totalLen));$('menuBlack').style.opacity=t>=19?'1':t>18?String(t-18):t<1?String(1-t):'0';};
+const menuWorld=drawWorld;drawWorld=function(){if(!START_MENU.visible){menuWorld();return;}if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(!PASSING.mountains)PASSING.mountains=detailedPassingMountains();if(PASSING.mountains)R.draw(PASSING.mountains,M4.ident());};
+const menuTrain=drawTrain;drawTrain=function(){if(!START_MENU.visible){menuTrain();return;}if(TRAIN.dirty)rebuildTrainMeshes();const z=Math.min(((performance.now()-START_MENU.previewStart)/1000)%20,18)*14;for(const c of TRAIN.cars){for(const m of c.meshes)R.draw(m,M4.trans(0,0,z-TRAIN.totalLen/2+c.z));for(const p of c.pantos||[])R.draw(p.mesh,M4.trans(p.x,p.y,z-TRAIN.totalLen/2+c.z+p.z));}};
+const settlementStation=routeStation;routeStation=function(index){const s=settlementStation(index),kind=cityDistrict(Math.round(s.z/WORLD.trackLen)).kind,counts=kind==='city'?[8,13,16]:kind==='suburb'?[4,6]:kind==='town'?[3,4]:[2,3];s.tracks=counts[Math.abs(index)%counts.length];s.size=s.tracks>=8?2:s.tracks>=4?1:0;s.settlement=kind;if(s.size<2)s.name=s.name.replace('枢纽','');return s;};
+
+
+function routeElevation(z){if(!railwayCurvesActive())return 0;const sector=Math.floor((z+3000)/6000),d=Math.abs(z-sector*6000),kind=((sector%4)+4)%4,h=kind===1?9:kind===3?-8:0,t=clamp((d-300)/750,0,1);return h*(1-t*t*(3-2*t));}
+function routeGradeUniform(){return [(R.originZ||0)%24000,railwayCurvesActive()?1:0];}
+const ROUTE_STRUCTURES={chunks:new Map()};
+function sectorStructures(index){const b=new Buf(),base=index*1600;for(let z=-800;z<800;z+=30){const h=routeElevation(base+z);if(h>1){b.box(13,.45,30,-2.6,h-.35,z+15,[.39,.42,.44],MAT.paint);b.box(1.3,h-.6,1.8,-2.6,(h-.6)/2,z+15,[.44,.46,.47],MAT.paint);for(const x of [-9.2,4])b.box(.18,.85,30,x,h+.5,z+15,[.59,.62,.64],MAT.steel);}else if(h<-.5){for(const x of [-11.7,6.5])b.box(.35,7.7,30,x,h+3.5,z+15,[.32,.34,.35],MAT.paint);b.box(18.5,.45,30,-2.6,h+7.4,z+15,[.33,.35,.36],MAT.paint);if(z%60===0)for(const x of [-10,5])b.box(.12,.12,4,x,h+5.2,z+15,[.78,.84,.82],{metal:0,rough:.5,emis:1.5});}}
+ // Scenery sectors vary independently of settlement density.
+ const kind=((Math.floor(index/4)%5)+5)%5;if(kind===3){for(const side of [-1,1])b.box(900,.04,1600,side*650,.02,0,[.08,.27,.37],{metal:.3,rough:.18});}if(kind===4){for(const side of [-1,1])for(let n=0;n<5;n++)b.sph(1,side*(190+n*100),35+n*7,-650+n*290,[.27,.31,.23],{metal:0,rough:1},90,90+n*20,180);}
+ const mesh=R.makeMerged(b.v,b.i,false);mesh.model=M4.trans(0,0,base);mesh.sectorKind=kind;mesh.keepTerrain=true;return mesh;}
+const gradeEnvironment=updateEnvironment;updateEnvironment=function(dt){gradeEnvironment(dt);if(STATE.mode!=='drive'||DEPARTURE.active)return;for(let k=2;k<=7;k++)if(WORLD.meshes[k])WORLD.meshes[k].railGrade=true;for(const m of STREAM.stations.values())m.railGrade=true;for(const m of RAIL_NETWORK.chunks.values()){m.railGrade=true;m.points.railGrade=true;m.arm.railGrade=true;}if(OPER.secondTrack)OPER.secondTrack.railGrade=true;for(const key of ['pole','signalHead','red','green','yellow'])if(STREAM[key])STREAM[key].railGrade=true;const tile=Math.floor(STATE.trainZ/1600);for(const[i,m]of ROUTE_STRUCTURES.chunks)if(Math.abs(i-tile)>4){R.freeMesh(m);ROUTE_STRUCTURES.chunks.delete(i);}for(let i=tile-3;i<=tile+3;i++)if(!ROUTE_STRUCTURES.chunks.has(i))ROUTE_STRUCTURES.chunks.set(i,sectorStructures(i));};
+const gradeTrain=drawTrain;drawTrain=function(){if(TRAIN.dirty)rebuildTrainMeshes();for(const c of TRAIN.cars){for(const m of c.meshes)m.railGrade=true;for(const p of c.pantos||[])p.mesh.railGrade=true;}gradeTrain();};
+const gradeWorld=drawWorld;drawWorld=function(){gradeWorld();if(STATE.mode==='drive'&&!START_MENU.visible&&!DEPARTURE.active)for(const m of ROUTE_STRUCTURES.chunks.values())R.draw(m,m.model);};
+const sectorFarmland=buildFarmland;buildFarmland=function(b,index,lod,kind){const sector=((Math.floor(index/4)%5)+5)%5;return sector>=3?0:sectorFarmland(b,index,lod,kind);};
+const sectorCity=cityDistrict;cityDistrict=function(index){const s=sectorCity(index),sector=((Math.floor(index/4)%5)+5)%5;return sector>=3?{...s,kind:'rural',scenery:sector===3?'coast':'mountain'}:s;};
+
+
 function boot(){
   if(!R.ok){
     $('loading').innerHTML='';
@@ -6707,7 +6759,7 @@ function finishBoot(){
       setTimeout(()=>{ld.style.display='none';},520);},260);
     CAM.mode='orbit';fitView();
     // 开场：自动生成一列样板车，避免用户面对空场景
-    autoSample();
+    autoSample();START_MENU.baseline=JSON.stringify(STATE);
     setTimeout(()=>{
       toast('欢迎来到坎巴拉航天局铁路分部。仓库里有 '+PART_COUNT+' 个部件。'
         +'可在顶部进入装配车间、编组场和试运行。车型设置位于车间下方。','good');
