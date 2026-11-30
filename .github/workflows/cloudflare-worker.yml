@@ -44,6 +44,8 @@ jobs:
         run: npm run test:editor
       - name: 检查高铁整流罩与装配零件保留
         run: npm run test:emu
+      - name: 检查海面场景与低速连挂机构
+        run: npm run test:sea-nose
       - name: 打包 Cloudflare Worker 产物
         run: npm run build:worker
       - name: 检查 Worker 发布配置

@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
@@ -34,7 +34,8 @@
     "test:update": "node tests/marine-controls-wheels.cjs",
     "test:editor": "node tests/workshop-editor.cjs",
     "test:emu": "node tests/emu-fairings-parts.cjs",
-    "test:languages": "node tests/all-languages.cjs"
+    "test:languages": "node tests/all-languages.cjs",
+    "test:sea-nose": "node tests/sea-nose-coupling.cjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",
