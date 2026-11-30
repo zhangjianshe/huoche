@@ -26,4 +26,5 @@ if($LASTEXITCODE -ne 0){throw 'Desktop compilation failed.'}
 Copy-Item -LiteralPath $core,$forms,(Join-Path $sdk 'runtimes\win-x64\native\WebView2Loader.dll') -Destination $OutputDirectory -Force
 Copy-Item -LiteralPath (Join-Path $sdk 'LICENSE.txt') -Destination (Join-Path $OutputDirectory 'WebView2-LICENSE.txt') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'HuocheDesktop.exe.config') -Destination $OutputDirectory -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot '使用说明.txt') -Destination $OutputDirectory -Force
 Write-Output "Built native WebView2 game: $exe"

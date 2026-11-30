@@ -1,4 +1,4 @@
-坎巴拉火车计划 · 本地独立窗口版 1.4.6
+﻿坎巴拉火车计划 · 本地独立窗口版
 
 双击桌面的“坎巴拉火车计划”即可启动。窗口标题会显示实际加载的版本。
 本版在自己的 Windows 窗口中内嵌 WebView2，不再调用外部 Edge/Chrome，也不启动本地 HTTP 服务。
@@ -7,7 +7,7 @@
 便携包请完整解压，保留 EXE、三个 DLL 和 HuocheDesktop.exe.config 在同一目录，再双击 HuocheDesktop.exe。
 不要只复制 EXE。配置文件用于 Windows 高 DPI 清晰显示。
 
-本机安装：运行 desktop/install.ps1。程序位于 %LOCALAPPDATA%\HuocheDesktop\app-1.4.6。
+本机安装：运行 desktop/install.ps1。程序位于 %LOCALAPPDATA%\HuocheDesktop\app-版本号。
 存档保存在 %LOCALAPPDATA%\HuocheDesktop\NativeProfile，关闭窗口时保存车辆。
 旧版 Profile 和旧网页快捷方式备份仍保留，不会删除。
 

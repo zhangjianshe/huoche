@@ -1,56 +1,351 @@
 {
   "selectableLanguages": 50,
-  "completeLanguages": 36,
-  "note": "Machine translated legacy UI; new editor phrases and incomplete packs still pending. Translation service returned HTTP 429.",
+  "availableLanguages": 50,
+  "completeLanguages": 50,
+  "note": "Availability and complete source-key coverage are tracked separately. Machine translations still require terminology review.",
   "coverage": {
-    "en": 5775,
-    "de": 5774,
-    "fr": 5774,
-    "it": 5774,
-    "es": 5774,
-    "pt": 5774,
-    "ru": 5774,
-    "ja": 5774,
-    "ko": 5774,
-    "ar": 5774,
-    "hi": 5774,
-    "zh-TW": 5774,
-    "tr": 5774,
-    "nl": 5774,
-    "pl": 5774,
-    "sv": 5774,
-    "no": 5774,
-    "da": 5774,
-    "fi": 5774,
-    "cs": 5774,
-    "sk": 5774,
-    "hu": 5774,
-    "ro": 5774,
-    "bg": 5774,
-    "uk": 5774,
-    "el": 5774,
-    "he": 5774,
-    "fa": 5774,
-    "id": 5774,
-    "ms": 5714,
-    "vi": 5774,
-    "th": 5774,
-    "tl": 5774,
-    "bn": 5774,
-    "ta": 5774,
-    "te": 5714,
-    "ur": 5774,
-    "sw": 2641,
-    "af": 1,
-    "ca": 1,
-    "hr": 1,
-    "sr": 1,
-    "sl": 1,
-    "lt": 1,
-    "lv": 1,
-    "et": 1,
-    "is": 1,
-    "ga": 1,
-    "mt": 1
+    "en": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "de": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "fr": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "it": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "es": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "pt": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ru": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ja": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ko": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ar": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "hi": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "zh-TW": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "tr": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "nl": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "pl": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "sv": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "no": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "da": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "fi": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "cs": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "sk": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "hu": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ro": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "bg": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "uk": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "el": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "he": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "fa": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "id": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ms": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "vi": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "th": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "tl": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "bn": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ta": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "te": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ur": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "sw": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "af": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ca": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "hr": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "sr": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "sl": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "lt": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "lv": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "et": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "is": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "ga": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    },
+    "mt": {
+      "covered": 5894,
+      "total": 5894,
+      "complete": true,
+      "missing": [],
+      "untranslated": []
+    }
   }
 }
