@@ -38,6 +38,8 @@ jobs:
         run: npm run test:update
       - name: 检查多语言和画质设置
         run: npm run test:localization
+      - name: 检查从零拼装与二十个保存槽
+        run: npm run test:editor
       - name: 打包 Cloudflare Worker 产物
         run: npm run build:worker
       - name: 检查 Worker 发布配置
