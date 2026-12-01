@@ -630,6 +630,7 @@ vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0
 void main(){
   if(uElevate==0.0&&marineSea(vW.z)>.03&&abs(vW.x-railX(vW.z))<1250.0)discard;
   if(uElevate==0.0&&routeLift(vW.z)<-.4&&abs(vW.x-railX(vW.z)+2.6)<9.5&&vW.y>-.9&&vW.y<.45)discard;
+  if(uElevate==0.0&&hillTunnel(vW.z)>.001&&abs(vW.x-railX(vW.z)+2.6)<9.5&&vW.y>routeLift(vW.z)+.01&&vW.y<routeLift(vW.z)+7.7)discard;
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   vec3 V=normalize(uCam-vW); vec3 L=normalize(-uLD);
   float metal=vM.x, rough=clamp(vM.y,0.04,1.0), emis=vM.z, alpha=vM.w*uAlpha;
@@ -3248,9 +3249,9 @@ function buildWorld(){
   const hr=rnd(99991);
   const TL=WORLD.trackLen;
   // 大地面（分层色调，避免单一大平面过于单调）
-  const gm=R.makeMesh(G('groundPlane',()=>geoPlane(2400,2400,1,1)),[0.22,0.29,0.17],{metal:0,rough:1});
+  const gm=R.makeMesh(G('groundPlaneHeightfield',()=>geoPlane(2400,2400,80,160)),[0.22,0.29,0.17],{metal:0,rough:1});
   gm.proc=1;gm.castShadow=false;gm.model=M4.trans(0,-0.02,0);meshes.push(gm);
-  const gm2=R.makeMesh(G('groundFar',()=>geoPlane(18000,18000,1,1)),[0.30,0.38,0.26],{metal:0,rough:1});
+  const gm2=R.makeMesh(G('groundFarHeightfield',()=>geoPlane(18000,18000,120,360)),[0.30,0.38,0.26],{metal:0,rough:1});
   gm2.proc=0;gm2.castShadow=false;gm2.model=M4.trans(0,-0.60,0);meshes.push(gm2);
   // 道砟带（梯形断面用三层近似）
   const ballast=mergedMesh(b=>{

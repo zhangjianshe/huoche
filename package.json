@@ -39,7 +39,8 @@
     "test:atp-traffic": "node tests/atp-traffic-sea.cjs",
     "test:mainline": "node tests/mainline-350.cjs",
     "test:couplers": "node tests/coupler-detail.cjs",
-    "test:update-live": "node tests/desktop-update-live.cjs"
+    "test:update-live": "node tests/desktop-update-live.cjs",
+    "test:terrain": "node tests/terrain-clearance.cjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",

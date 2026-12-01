@@ -36,6 +36,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: 检查海面、地面小站、轮组和按键
         run: node scripts/ci-test.mjs test:update
+      - name: 检查平原地形不会埋住轨道和车辆
+        run: node scripts/ci-test.mjs test:terrain
       - name: 检查多语言和画质设置
         run: node scripts/ci-test.mjs test:localization
       - name: 检查五十种语言的完整覆盖与界面稳定性
