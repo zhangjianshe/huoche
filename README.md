@@ -4,6 +4,10 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.8.8 更新
+
+初始站的站房和站棚独立建模，遮住附近外部镜头时自动淡出，驾驶室和远处视角保留建筑。地面使用细分网格计算实际高度，避免两个巨大三角面跨过低处、把平原轨道和车辆埋住；回归检查直接比较三角面插值后的地面与轨面。
+
 ## 1.8.7 更新
 
 双线列车按方向分轨，站内停车避开对向正线，进路占用同时保护两侧咽喉。AI 跟车会考虑前车和玩家的停车；AI 之间也有碰撞判定。AI 追尾玩家不扣玩家资金、声望或报废次数。常规模式的高铁阻力与牵引控制支持 ATP 开启时约 350 km/h 巡航。
