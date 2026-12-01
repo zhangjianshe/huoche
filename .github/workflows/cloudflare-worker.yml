@@ -35,23 +35,23 @@ jobs:
       - name: 安装测试浏览器
         run: npx playwright install --with-deps chromium
       - name: 检查海面、地面小站、轮组和按键
-        run: npm run test:update
+        run: node scripts/ci-test.mjs test:update
       - name: 检查多语言和画质设置
-        run: npm run test:localization
+        run: node scripts/ci-test.mjs test:localization
       - name: 检查五十种语言的完整覆盖与界面稳定性
-        run: npm run test:languages
+        run: node scripts/ci-test.mjs test:languages
       - name: 检查从零拼装与二十个保存槽
-        run: npm run test:editor
+        run: node scripts/ci-test.mjs test:editor
       - name: 检查高铁整流罩与装配零件保留
-        run: npm run test:emu
+        run: node scripts/ci-test.mjs test:emu
       - name: 检查海面场景与低速连挂机构
-        run: npm run test:sea-nose
+        run: node scripts/ci-test.mjs test:sea-nose
       - name: 检查 ATP 关闭、后车防护与跨海车辆显示
-        run: npm run test:atp-traffic
+        run: node scripts/ci-test.mjs test:atp-traffic
       - name: 检查常规模式高速巡航与 AI 碰撞责任
-        run: npm run test:mainline
+        run: node scripts/ci-test.mjs test:mainline
       - name: 检查各车型车钩舱体和默认状态
-        run: npm run test:couplers
+        run: node scripts/ci-test.mjs test:couplers
       - name: 打包 Cloudflare Worker 产物
         run: npm run build:worker
       - name: 检查 Worker 发布配置
