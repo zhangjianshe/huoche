@@ -4,6 +4,8 @@ for(const [code,pack]of Object.entries(packs)){const missing=keys.filter(k=>type
 assert.equal(Object.keys(packs).length,49);
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  const p=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(pathToFileURL(path.resolve(__dirname,'../public/index.html')).href);await p.waitForFunction(()=>START_MENU.baseline&&TRAIN.cars.length>0);
+ // The assertions exercise DOM paint/localization; skip unrelated 3D scene draws on CPU-only CI.
+ await p.evaluate(()=>{drawWorld=()=>{};drawTrain=()=>{};});
  const results=[];
  for(const code of Object.keys(packs)){
    const result=await p.evaluate(async code=>{MENU_SETTINGS.language=code;menuPage('settings');applyMenuSettings();const options=[...document.querySelector('[data-setting="language"]').options],settings=$('railwayMenuPanel').textContent,parts=PARTS.map(p=>localize(p.name)),editor=localize('新建车头 保存车辆方案 载入并编辑 转向架一 转向架二');const el=document.createElement('div');el.style='position:fixed;left:20px;top:200px;z-index:20000';document.body.appendChild(el);let bad=0;for(let i=0;i<4;i++){el.textContent='前方车站，请注意信号。'+i;await new Promise(requestAnimationFrame);if(!['ja','zh-TW'].includes(code)&&/[\u3400-\u9fff]/.test(el.textContent))bad++;}el.remove();return {code,ready:options.filter(o=>!o.disabled).length,complete:LOCALE_PACK_STATUS[code].complete,settingsChinese:/[\u3400-\u9fff]/.test(settings),partsChinese:parts.filter(t=>/[\u3400-\u9fff]/.test(t)).length,editorChinese:/[\u3400-\u9fff]/.test(editor),flashes:bad,dir:document.documentElement.dir};},code);

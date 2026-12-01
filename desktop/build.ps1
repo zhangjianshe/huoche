@@ -1,6 +1,7 @@
-﻿param([string]$OutputDirectory)
+﻿param([string]$OutputDirectory,[string]$GameDirectory)
 $ErrorActionPreference='Stop'
 $repoRoot=Split-Path -Parent $PSScriptRoot
+if(-not $GameDirectory){$GameDirectory=Join-Path $repoRoot 'public'}
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $repoRoot 'dist'}
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $sdkVersion='1.0.4370.26'
@@ -15,13 +16,13 @@ if(-not(Test-Path -LiteralPath (Join-Path $sdk 'lib\net462\Microsoft.Web.WebView
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if(-not(Test-Path -LiteralPath $compiler)){throw 'Windows .NET Framework compiler is missing.'}
 $exe=Join-Path $OutputDirectory 'HuocheDesktop.exe'
-$gameVersion=(Get-Content -LiteralPath (Join-Path $repoRoot 'public\version.json') -Raw | ConvertFrom-Json).version
+$gameVersion=(Get-Content -LiteralPath (Join-Path $GameDirectory 'version.json') -Raw | ConvertFrom-Json).version
 $assemblyFile=Join-Path $OutputDirectory 'AssemblyInfo.g.cs'
 $metadata="using System.Reflection; [assembly:AssemblyTitle(""HuocheDesktop"")] [assembly:AssemblyVersion(""$gameVersion.0"")] [assembly:AssemblyFileVersion(""$gameVersion.0"")] [assembly:AssemblyInformationalVersion(""$gameVersion"")]"
 [IO.File]::WriteAllText($assemblyFile,$metadata,[Text.UTF8Encoding]::new($true))
 $core=Join-Path $sdk 'lib\net462\Microsoft.Web.WebView2.Core.dll'
 $forms=Join-Path $sdk 'lib\net462\Microsoft.Web.WebView2.WinForms.dll'
-& $compiler /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 "/win32manifest:$PSScriptRoot\app.manifest" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/win32icon:$repoRoot\public\favicon.ico" "/resource:$repoRoot\public\index.html,game.index" "/resource:$repoRoot\public\version.json,game.version" "/resource:$repoRoot\public\favicon.ico,game.icon" "/out:$exe" "$PSScriptRoot\HuocheDesktop.cs" "$assemblyFile"
+& $compiler /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 "/win32manifest:$PSScriptRoot\app.manifest" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/win32icon:$repoRoot\public\favicon.ico" "/resource:$GameDirectory\index.html,game.index" "/resource:$GameDirectory\version.json,game.version" "/resource:$repoRoot\public\favicon.ico,game.icon" "/out:$exe" "$PSScriptRoot\HuocheDesktop.cs" "$assemblyFile"
 if($LASTEXITCODE -ne 0){throw 'Desktop compilation failed.'}
 Copy-Item -LiteralPath $core,$forms,(Join-Path $sdk 'runtimes\win-x64\native\WebView2Loader.dll') -Destination $OutputDirectory -Force
 Copy-Item -LiteralPath (Join-Path $sdk 'LICENSE.txt') -Destination (Join-Path $OutputDirectory 'WebView2-LICENSE.txt') -Force

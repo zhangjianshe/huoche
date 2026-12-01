@@ -48,6 +48,10 @@ jobs:
         run: npm run test:sea-nose
       - name: 检查 ATP 关闭、后车防护与跨海车辆显示
         run: npm run test:atp-traffic
+      - name: 检查常规模式高速巡航与 AI 碰撞责任
+        run: npm run test:mainline
+      - name: 检查各车型车钩舱体和默认状态
+        run: npm run test:couplers
       - name: 打包 Cloudflare Worker 产物
         run: npm run build:worker
       - name: 检查 Worker 发布配置
