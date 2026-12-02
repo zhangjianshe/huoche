@@ -4,6 +4,16 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.8.9 更新
+
+站内和道岔范围内不再重新批准会改变车轮位置的进路；批准延迟期间也再次检查，整列车驶离后才释放路径。运行中禁止打开未连挂车头的整流罩，AI 列车使用独立状态与有效机构坐标，连挂舱增加完整背板、内衬和持续搭接的伸缩杆。
+
+按 M 或点击“线路地图”打开全屏实时地图，显示玩家前后各十公里内的车站和 AI，Esc 关闭；M 可以重新绑定。菜单、地图、音乐、更新重载和桌面退出使用渐变过渡。
+
+按编组选择高铁或普速线路，高铁站间距约九公里、普速约五公里。普速线增加山地曲线、地面信号、曲线限速与海港货运支线。隧道模型和内部镜头共用边界；海岸增加沙滩与渐降海床，港口连接陆地，跨海通航主跨与船只保持净空，机场站附带跑道、塔台和停机坪。新增普通机车牵引的检测列车预设。
+
+CR400BF 调整为白底金色腰带，CRH380A、CRH2A 分别调整轮廓、玻璃与蓝色饰带。模型仍由游戏几何生成。普速信号参考[国家铁路局公布的铁路技术管理规程](https://www.nra.gov.cn/xxgk/gkml/ztjg/gfzd/bmgz/202206/t20220624_327439.shtml)，游戏仅实现红、黄、绿、双黄等简化状态；涂装参考[涂料供应商对 CR400BF 的说明](https://www.akzonobel.com/content/dam/akzonobel-corporate/global/en/regional-assets/china/company-brochure-traditional-chinese-ti-zhong-wen-lr-20200608.pdf)。
+
 ## 1.8.8 更新
 
 初始站的站房和站棚独立建模，遮住附近外部镜头时自动淡出，驾驶室和远处视角保留建筑。地面使用细分网格计算实际高度，避免两个巨大三角面跨过低处、把平原轨道和车辆埋住；回归检查直接比较三角面插值后的地面与轨面。

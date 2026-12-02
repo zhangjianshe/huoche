@@ -40,6 +40,10 @@ jobs:
         run: node scripts/ci-test.mjs test:terrain
       - name: 检查初始站建筑不会挡住外部镜头
         run: node scripts/ci-test.mjs test:station-camera
+      - name: 检查进路防瞬移、连挂舱与实时地图
+        run: node scripts/ci-test.mjs test:operations-map
+      - name: 检查隧道、海岸、普速线和检测列车
+        run: node scripts/ci-test.mjs test:services
       - name: 检查多语言和画质设置
         run: node scripts/ci-test.mjs test:localization
       - name: 检查五十种语言的完整覆盖与界面稳定性

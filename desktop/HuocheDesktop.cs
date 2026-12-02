@@ -102,7 +102,7 @@ internal static class HuocheDesktop {
             }catch(Exception error){Log(error);status.Text="游戏启动失败："+error.Message+"\n可点击下方按钮重试。";status.Visible=true;status.BringToFront();retry.Visible=true;retry.BringToFront();}
         };
         form.Shown+=async(sender,args)=>{await initialize();};retry.Click+=async(sender,args)=>{await initialize();};
-        form.FormClosing+=async(sender,args)=>{if(closing||view==null||view.CoreWebView2==null)return;args.Cancel=true;closing=true;try{await view.CoreWebView2.ExecuteScriptAsync("if(typeof saveGame==='function')saveGame();");}catch(Exception error){Log(error);}form.Close();};
+        form.FormClosing+=async(sender,args)=>{if(closing||view==null||view.CoreWebView2==null)return;args.Cancel=true;closing=true;try{await view.CoreWebView2.ExecuteScriptAsync("if(typeof prepareNativeExit==='function')prepareNativeExit();else if(typeof saveGame==='function')saveGame();");await Task.Delay(700);}catch(Exception error){Log(error);}form.Close();};
         form.FormClosed+=(sender,args)=>{if(view!=null)view.Dispose();};Application.Run(form);
     }
     [STAThread] static void Main(string[] args) {try{
