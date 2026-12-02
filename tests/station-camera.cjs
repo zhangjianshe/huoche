@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
       const outside={building:stationBuildingOpacity(station),canopy:stationCanopyOpacity(station)};
       CAM.mode='front';const cab={building:stationBuildingOpacity(station),canopy:stationCanopyOpacity(station)};
       CAM.mode='follow';STATE.trainZ=s.z+2000;const distant=stationCanopyOpacity(station);
-      const split=!!station.canopy&&!!station.stationBuilding&&station.canopy.railGrade&&station.stationBuilding.railGrade;
+      const split=!!station.canopy&&!!station.stationBuilding&&station.canopy.keepTerrain&&station.stationBuilding.keepTerrain&&station.foundationY===0;
       R.freeMesh(station);
       return {outside,cab,distant,split,gl:R.gl.getError()};
     });

@@ -44,6 +44,8 @@ jobs:
         run: node scripts/ci-test.mjs test:operations-map
       - name: 检查隧道、海岸、普速线和检测列车
         run: node scripts/ci-test.mjs test:services
+      - name: 检查普速编组、站房落地、分离桥面与地图交互
+        run: node scripts/ci-test.mjs test:ordinary-map
       - name: 检查多语言和画质设置
         run: node scripts/ci-test.mjs test:localization
       - name: 检查五十种语言的完整覆盖与界面稳定性

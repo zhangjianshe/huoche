@@ -4,6 +4,12 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.8.12 更新
+
+普速 AI 使用独立普通客车和敞车编组，清除从动车模板继承的车头属性。按线路重建站房缓存；普速站采用低站台、砖墙和坡屋顶，高速站保留高站台与现代站房。高架双线分成独立桥面，普通区段中间留空。
+
+右上实时小地图标明当前线路与相邻线路，蓝色代表高速线，橙色代表普速线。按 M 打开大地图，滚轮缩放、左键拖动、双击复位，点击“回到列车”恢复跟随，Esc 关闭。
+
 ## 1.8.11 更新
 
 连挂舱改用随车头截面收缩的内衬，移除会露出封闭车壳的旧矩形支架；新增五种车头的完整机构包络检查。修正蓝色饰带重叠和 CR400BF 过大的金色色块。

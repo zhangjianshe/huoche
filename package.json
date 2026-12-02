@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "1.8.11",
+  "version": "1.8.12",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
@@ -43,7 +43,8 @@
     "test:terrain": "node tests/terrain-clearance.cjs",
     "test:station-camera": "node tests/station-camera.cjs",
     "test:operations-map": "node tests/operations-map.cjs",
-    "test:services": "node tests/services-scenery.cjs"
+    "test:services": "node tests/services-scenery.cjs",
+    "test:ordinary-map": "node tests/ordinary-map-bridges.cjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",

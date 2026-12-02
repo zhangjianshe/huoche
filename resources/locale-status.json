@@ -5,344 +5,344 @@
   "note": "Availability and complete source-key coverage are tracked separately. Machine translations still require terminology review.",
   "coverage": {
     "en": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "de": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "fr": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "it": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "es": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "pt": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ru": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ja": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ko": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ar": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "hi": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "zh-TW": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "tr": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "nl": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "pl": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "sv": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "no": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "da": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "fi": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "cs": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "sk": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "hu": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ro": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "bg": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "uk": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "el": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "he": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "fa": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "id": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ms": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "vi": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "th": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "tl": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "bn": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ta": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "te": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ur": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "sw": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "af": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ca": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "hr": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "sr": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "sl": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "lt": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "lv": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "et": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "is": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "ga": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
     },
     "mt": {
-      "covered": 5932,
-      "total": 5932,
+      "covered": 5946,
+      "total": 5946,
       "complete": true,
       "missing": [],
       "untranslated": []
