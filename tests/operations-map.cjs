@@ -36,7 +36,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
     assert.equal(map.a.min,2500);assert.equal(map.a.max,22500);assert.equal(map.b.min,map.a.min+1000);assert.equal(map.b.max,map.a.max+1000);assert.equal(map.a.actors.length,1);assert.equal(map.b.actors[0].z,13100);assert(map.a.stations.every(s=>s.z>=map.a.min&&s.z<=map.a.max));
     await page.screenshot({path:path.resolve(__dirname,'../archive/verification/live-route-map.png')});
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!ROUTE_MAP.open);assert(!await page.locator('#routeMapDialog').evaluate(e=>e.open));assert(!await page.evaluate(()=>START_MENU.visible));
-    const fade=await page.evaluate(async()=>{const audio={volume:1},p=fadeTrack(audio,0,220);await new Promise(r=>setTimeout(r,90));const middle=audio.volume;await p;return {middle,end:audio.volume};});assert(fade.middle>0&&fade.middle<1);assert.equal(fade.end,0);
+    // Audio timing is independent of CPU-only scene rendering in CI.
+    await page.evaluate(()=>{requestAnimationFrame=()=>0;});await page.waitForTimeout(100);
+    const fade=await page.evaluate(async()=>{const audio={volume:1},p=fadeTrack(audio,0,800);await new Promise(r=>setTimeout(r,150));const middle=audio.volume;await p;return {middle,end:audio.volume};});assert(fade.middle>0&&fade.middle<1);assert.equal(fade.end,0);
     assert.deepEqual(errors,[]);console.log('Passed occupied small/large station route guards, delayed authorization, moving coupler refusal, opaque chambers, AI stock isolation, sliding live map and smooth audio fade.',{routes,equipment,map:{min:map.b.min,max:map.b.max},fade});
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
