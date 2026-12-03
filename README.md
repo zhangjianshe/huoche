@@ -4,13 +4,13 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
-## 1.11.0 更新
+## 1.11.1 更新
 
 按用户要求恢复 1.9 的槽位拼装，撤销 1.10 的绿点自由拼装、浮空摆放与相关操作。读取含自由拼装车辆的存档时，会先备份到本机 localStorage 的 railwayRetiredFreeAssemblyBackup，再保留常规车辆；没有常规车辆时恢复样板车辆，保留资金与生涯进度。
 
 车库的车辆条带可直接加入或移出编组，编组场可新建五种实际货车；修改后重建运行列车模型。手机增加牵引、制动、鸣笛、地图与视角触控，自动控制像素数量、阴影、远景范围与树木细节。自适应可在设置中关闭以保留手动画质上限；并无 RTX 5090 实机或所有低配手机的帧率保证。
 
-城市横向延伸至更多街区，以近景窗框/阳台/屋顶设备、中景立面和远景体块分级绘制，逐帧分批建立城镇与细节，减少集中创建的停顿。山区增加离铁路净空外的高山坡面、蜿蜒水道及岸线，保持原轨面和地形清理逻辑。
+城市横向延伸至更多街区，以近景窗框/阳台/屋顶设备、中景立面和远景体块分级绘制，逐帧分批建立城镇与细节，减少集中创建的停顿。远景体块以轻量着色器补充窗带与楼层纹理，手机常用菜单折叠收起。山区增加离铁路净空外的高山坡面、蜿蜒水道及岸线，保持原轨面和地形清理逻辑。
 
 每 3600 秒有效游玩时间轮换一个季节，四季循环；暂停和主菜单不推进。树叶色彩与稀疏程度连续变化，秋季有落叶，冬季积雪、春季融雪，天气颜色和降水量缓变。时钟随存档保存。
 
