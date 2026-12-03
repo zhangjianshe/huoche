@@ -1,3 +1,7 @@
+## 1.10.2 拼装操作调整
+
+移除坐标、连接点编号、空中高度等复杂选项。交互摆放只能接轨道或已有零件连接点，只有轮轴可直接接轨道。拿起的新零件退回零件栏取消，已装零件退回则拆除，右键在场景中取消拿取，撤销可恢复。安装点按部件用途设置，底板增加实体悬挂座，绿色半球保持哑光并减小尺寸。参考拼装教程：https://www.youtube.com/watch?v=KgOrjudn_qo 。
+
 # 坎巴拉火车计划 · Huoche
 
 A WebGL railway construction and driving game. The game content lives in `public/index.html`; the Windows edition embeds it in a native WinForms/WebView2 window. Creative mode, weather, scenery, sound synthesis and browser-local saves are included.
@@ -10,7 +14,7 @@ The route streams new terrain and varied stations as you travel, retires distant
 
 ## 1.10.0 更新
 
-从零新建车辆默认使用绿点自由拼装，旧存档及预制车辆仍可使用原编辑方式。每个零件的数据只保留四个连接点，多余节点已删除；节点为贴在表面的哑光绿色 3D 半球，不发光。轨道安装点间隔 0.5 米，编辑时提供附近四个安装点。
+从零新建车辆默认使用绿点自由拼装，旧存档及预制车辆仍可使用原编辑方式。连接点按部件用途生成：弹簧两个、轮轴四个、车架八个，底板带实体悬挂接座和前后拼接点；节点为贴在表面的哑光绿色 3D 半球，不发光。轨道安装点间隔 0.5 米，编辑时提供附近四个安装点。
 
 可以先装轮对，再连接弹簧、结构板、蒙皮和逐个座椅；不按槽位限制位置，可通过鼠标拖动、坐标和三轴旋转布置。车体预制件在自由模式中作为结构板段使用，蒙皮作为独立面板，质量和价格按板段或单个座椅计算。支持自动对齐、重合节点连接、连接音效、组件移动、复制、删除、撤销与重做。透视装配可以隐藏蒙皮，方便安排内饰。
 
