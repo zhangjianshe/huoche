@@ -878,7 +878,7 @@ const R=(function(){
     const ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
     return {vbo,ibo,count:indices.length,type:useUint?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,alpha:!!useAlpha,model:M4.ident(),castShadow:!useAlpha,proc:0};
   }
-  function freeMesh(m){ if(!m)return; if(m.parts){m.parts.forEach(freeMesh);return;} gl.deleteBuffer(m.vbo);gl.deleteBuffer(m.ibo); }
+  function freeMesh(m){ if(!m)return;if(m.instances){for(const item of new Set(m.instances.map(i=>i.mesh)))freeMesh(item);return;} if(m.parts){m.parts.forEach(freeMesh);return;} gl.deleteBuffer(m.vbo);gl.deleteBuffer(m.ibo); }
 
   function bindMain(mesh,pr){
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vbo);
@@ -940,7 +940,7 @@ const R=(function(){
   state.target=[0,1,0];
   function draw(mesh,model,alphaOverride){
     if(!mesh)return;
-    if(mesh.parts){for(const p of mesh.parts){p.proc=mesh.proc;p.castShadow=mesh.castShadow;p.railGrade=mesh.railGrade;p.keepTerrain=mesh.keepTerrain;draw(p,model||mesh.model,alphaOverride);}return;}
+    if(mesh.instances){for(const instance of mesh.instances){instance.mesh.railGrade=mesh.railGrade;draw(instance.mesh,M4.mul(model||mesh.model||M4.ident(),instance.model),alphaOverride);}return;}if(mesh.parts){for(const p of mesh.parts){p.proc=mesh.proc;p.castShadow=mesh.castShadow;p.railGrade=mesh.railGrade;p.keepTerrain=mesh.keepTerrain;draw(p,model||mesh.model,alphaOverride);}return;}
     const renderModel=new Float32Array(model||mesh.model);renderModel[14]-=R.originZ||0;
     const rec={m:mesh,model:renderModel,ao:alphaOverride};
     if(mesh._ao!==undefined&&alphaOverride===undefined)rec.ao=mesh._ao; else if(alphaOverride===undefined)mesh._ao=undefined;
@@ -3707,7 +3707,7 @@ function stepPhysics(dt){
     const adhesion=st.mass>0?(st.specific>0?0.24:0.16):0.16;
     const adhLimit=adhesion*adhMul*M*9.81;
     const powF=st.power>0?(st.power*1000*0.90*powerAvail)/Math.max(Math.abs(v),2.0):0;
-    F=Math.min(powF,adhLimit)*thr;if(!STATE.creative&&!streamlined&&st.vmax>0)F*=clamp((st.vmax-vkm)/2.5,0,1);if(streamlined&&STREAM.atp&&st.vmax>=350&&vkm>349.5)F*=clamp((350.35-vkm)/.85,0,1);
+    F=Math.min(powF,adhLimit)*thr*((PHYS.slipUntil||0)>STATE.time&&vkm<10?.65:1);if(!STATE.creative&&!streamlined&&st.vmax>0)F*=clamp((st.vmax-vkm)/2.5,0,1);if(streamlined&&STREAM.atp&&st.vmax>=350&&vkm>349.5)F*=clamp((350.35-vkm)/.85,0,1);
   }
   F+= (PHYS.thrust||0)*thr;
   const brakeF=STATE.brake*(st.brakeDecel*M)*(st.brakeDecel>0?adhMul:1);
@@ -3777,7 +3777,7 @@ function checkFailure(st,dt){
   // 空转
   if(STATE.throttle>0.85&&STATE.speed<1.2&&st.specific>3.2&&Math.random()<0.02){
     toast('车轮空转！轮轨之间发出了尖锐的抗议，撒砂装置已自动介入。','warn');
-    STATE.throttle*=0.6;
+    PHYS.slipUntil=STATE.time+1.6;
   }
   // 蒸汽锅炉
   if(st.coalNeed){
@@ -5460,6 +5460,7 @@ function frame(ts){
   while(physicsAcc>=1/120){stepPhysics(1/120);physicsAcc-=1/120;}
   stepDebris(dt);
   updateEnvironment(dt);
+  if(ROUTE_MAP.open){updateEngineAudio();return;}
   updateEngineAudio();       // 引擎/风噪/隆隆声随工况实时变化
   R.originZ=STATE.mode==='drive'?Math.floor(STATE.trainZ/16000)*16000:0;
   updateCamera(dt);          // 内部调用 R.begin，清空绘制列表
@@ -6444,7 +6445,7 @@ function makeStreamTerrain(index){const b=new Buf(),TL=WORLD.trackLen,g=new Geo(
 function updateStream(){const gameZ=STATE.mode==='drive'?STATE.trainZ:0,z=ENV.previewZ??gameZ,cell=Math.floor(gameZ/routeStationSpacing());ROUTE.stations=Array.from({length:7},(_,i)=>routeStation(cell+i-3)).filter(s=>!s.seaExcluded);
  for(const [i,m]of STREAM.stations)if(Math.abs(routeStation(i).z-z)>7200){R.freeMesh(m);STREAM.stations.delete(i);}
  for(let i=Math.floor(z/routeStationSpacing())-1;i<=Math.floor(z/routeStationSpacing())+1;i++){const s=routeStation(i);if(!s.seaExcluded&&Math.abs(s.z-z)<6500&&!STREAM.stations.has(s.index))STREAM.stations.set(s.index,makeStreamingStation(s));}
- const tile=Math.round(R.state.target[2]/WORLD.trackLen);for(const[i,m]of STREAM.terrain)if(Math.abs(i-tile)>viewTiles()+1){R.freeMesh(m);STREAM.terrain.delete(i);}for(let i=tile-4;i<=tile+4;i++)if(!STREAM.terrain.has(i))STREAM.terrain.set(i,makeStreamTerrain(i));
+ const tile=Math.round(R.state.target[2]/WORLD.trackLen);for(const[i,m]of STREAM.terrain)if(Math.abs(i-tile)>viewTiles()+1){R.freeMesh(m);STREAM.terrain.delete(i);}for(const i of [tile,tile+1,tile-1,tile+2,tile-2,tile+3,tile-3,tile+4,tile-4])if(!STREAM.terrain.has(i)){STREAM.terrain.set(i,makeStreamTerrain(i));break;}
  if(STREAM.route&&routeTailCleared(STREAM.route))STREAM.route=null;
  const s=nextStation();if(!s)return;const distance=(OPER.stopZ??(s.z-800))-z-TRAIN.totalLen/2,granted=!OPER.reason;
  const status=$('dispatchStatus');if(status)status.textContent=s.name+' · '+s.tracks+'股道 · '+(granted?'绿灯：'+(STREAM.route?.track||1)+'道已开放':'红灯：等待申请')+' · 预告 '+Math.max(0,Math.round(distance))+'m';
@@ -6477,10 +6478,10 @@ function makeTown(index){const r=rnd((index+200000)*883),b=new Buf(),z0=index*WO
  b.box(8,.045,260,side*108,.03,0,[.18,.19,.20],{metal:0,rough:.95});const m=R.makeMerged(b.v,b.i,false);m.model=M4.trans(0,0,z0);return m;}
 function makeTrafficTrain(style='CR400AF',count=8){count=clamp(Math.round(count),3,16);const total=count+2;
  const vehicles=Object.values(STATE.vehicles),head=vehicles.find(v=>cabType(v)==='highspeed'),coach=vehicles.find(v=>v.emuCoach);if(!head)return null;
- const stock=[],merged=new Buf(),cutaway=ENV.cutaway;ENV.cutaway=false;let offset=0,previousLength=0;
- try{for(let i=0;i<total;i++){const v=JSON.parse(JSON.stringify(i===0||i===total-1?head:(coach||head)));if(i===0||i===total-1){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36','CR400AF-Z':'#b71c36',CR400BF:'#c79835','CR400BF-Z':'#b8172c',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}v.id='traffic-'+style+'-'+count+'-'+i;v.couplerDeployed=false;v.coupledFront=false;v.noseMechanismRevision=2;COUPLER_ANIM.set(v.id,{progress:0});v.emuRearCab=false;v.reverseCab=false;setEMURole(v,i,i===0||i===total-1||i%3===0,head);const built=buildVehicle(v);if(i)offset+=(previousLength+built.len)/2+.6;previousLength=built.len;const model=M4.trs(0,0,-offset,0,i===total-1?Math.PI:0,0);merged.merge(built.buf,model);for(const p of built.movingParts||[])merged.merge(p.buf,M4.mul(model,couplerPartMatrix(p,v)));stock.push({vehicle:JSON.parse(JSON.stringify(v)),offset,length:built.len,reverse:i===total-1});for(const p of built.pantos||[])merged.merge(p.buf,model);}}
+ const stock=[],instances=[],cache=new Map(),cutaway=ENV.cutaway;ENV.cutaway=false;let offset=0,previousLength=0;
+ try{for(let i=0;i<total;i++){const v=JSON.parse(JSON.stringify(i===0||i===total-1?head:(coach||head)));if(i===0||i===total-1){v.noseStyle=style;v.paintStyle={CR400AF:'#b71c36','CR400AF-Z':'#b71c36',CR400BF:'#c79835','CR400BF-Z':'#b8172c',CRH380A:'#1c5597'}[style];}else{delete v.noseStyle;delete v.paintStyle;}v.id='traffic-'+style+'-'+count+'-'+i;v.couplerDeployed=false;v.coupledFront=false;v.noseMechanismRevision=2;COUPLER_ANIM.set(v.id,{progress:0});v.emuRearCab=false;v.reverseCab=false;setEMURole(v,i,i===0||i===total-1||i%3===0,head);const item=trafficGeometry(v,cache,false),built=item.built;if(i)offset+=(previousLength+built.len)/2+.6;previousLength=built.len;const model=M4.trs(0,0,-offset,0,i===total-1?Math.PI:0,0);instances.push({mesh:item.mesh,model});stock.push({vehicle:JSON.parse(JSON.stringify(v)),offset,length:built.len,reverse:i===total-1});}}
  finally{ENV.cutaway=cutaway;}
- const mesh=R.makeMerged(merged.v,merged.i,false);mesh.railGrade=true;mesh.visibleTraffic=true;mesh.stock=stock;mesh.trainLength=offset+previousLength;mesh.carCount=count;mesh.totalVehicles=total;mesh.detailVertices=merged.v.length/13;mesh.finiteGeometry=merged.v.every(Number.isFinite);return mesh;
+ const mesh=trafficAssembly(instances);mesh.railGrade=true;mesh.visibleTraffic=true;mesh.stock=stock;mesh.trainLength=offset+previousLength;mesh.carCount=count;mesh.totalVehicles=total;return mesh;
 }
 const dispatchStream=updateStream;
 updateStream=function(){const cell=Math.floor((STATE.mode==='drive'?STATE.trainZ:0)/routeStationSpacing());ROUTE.stations=Array.from({length:7},(_,i)=>routeStation(cell+i-3)).filter(s=>!s.seaExcluded);const s=nextStation(),time=STATE.time,dt=Math.max(0,Math.min(.2,time-OPER.clock));OPER.clock=time;
@@ -6802,7 +6803,7 @@ function sectorStructures(index){const b=new Buf(),base=index*1600;for(let z=-80
  if(riverValley(base)>.1){for(let z=-800;z<800;z+=30){const world=base+z;if(riverValley(world)<.1)continue;const y=terrainGroundElevation(world);b.box(1000,.04,30,0,y+.08,z,[.055,.23,.27],{metal:0,rough:.55});}}
  // Scenery sectors vary independently of settlement density.
  const mesh=R.makeMerged(b.v,b.i,false);mesh.model=M4.trans(0,0,base);mesh.sectorKind=((Math.floor(index/4)%5)+5)%5;mesh.keepTerrain=true;return mesh;}
-const gradeEnvironment=updateEnvironment;updateEnvironment=function(dt){gradeEnvironment(dt);if(STATE.mode!=='drive'||DEPARTURE.active)return;for(let k=2;k<=7;k++)if(WORLD.meshes[k])WORLD.meshes[k].railGrade=true;for(const m of STREAM.stations.values())m.railGrade=true;for(const m of RAIL_NETWORK.chunks.values()){m.railGrade=true;m.points.railGrade=true;m.arm.railGrade=true;}if(OPER.secondTrack)OPER.secondTrack.railGrade=true;for(const key of ['pole','signalHead','red','green','yellow'])if(STREAM[key])STREAM[key].railGrade=true;const tile=Math.floor(STATE.trainZ/1600);for(const[i,m]of ROUTE_STRUCTURES.chunks)if(Math.abs(i-tile)>4){R.freeMesh(m);ROUTE_STRUCTURES.chunks.delete(i);}for(let i=tile-3;i<=tile+3;i++)if(!ROUTE_STRUCTURES.chunks.has(i))ROUTE_STRUCTURES.chunks.set(i,sectorStructures(i));};
+const gradeEnvironment=updateEnvironment;updateEnvironment=function(dt){gradeEnvironment(dt);if(STATE.mode!=='drive'||DEPARTURE.active)return;for(let k=2;k<=7;k++)if(WORLD.meshes[k])WORLD.meshes[k].railGrade=true;for(const m of STREAM.stations.values())m.railGrade=true;for(const m of RAIL_NETWORK.chunks.values()){m.railGrade=true;m.points.railGrade=true;m.arm.railGrade=true;}if(OPER.secondTrack)OPER.secondTrack.railGrade=true;for(const key of ['pole','signalHead','red','green','yellow'])if(STREAM[key])STREAM[key].railGrade=true;const tile=Math.floor(STATE.trainZ/1600);for(const[i,m]of ROUTE_STRUCTURES.chunks)if(Math.abs(i-tile)>4){R.freeMesh(m);ROUTE_STRUCTURES.chunks.delete(i);}for(const i of [tile,tile+1,tile-1,tile+2,tile-2,tile+3,tile-3])if(!ROUTE_STRUCTURES.chunks.has(i)){ROUTE_STRUCTURES.chunks.set(i,sectorStructures(i));break;}};
 const gradeTrain=drawTrain;drawTrain=function(){if(TRAIN.dirty)rebuildTrainMeshes();for(const c of TRAIN.cars){for(const m of c.meshes)m.railGrade=true;for(const p of c.pantos||[])p.mesh.railGrade=true;}gradeTrain();};
 const gradeWorld=drawWorld;drawWorld=function(){gradeWorld();if(STATE.mode==='drive'&&!START_MENU.visible&&!DEPARTURE.active)for(const m of ROUTE_STRUCTURES.chunks.values())R.draw(m,m.model);};
 const sectorFarmland=buildFarmland;buildFarmland=function(b,index,lod,kind){const sector=((Math.floor(index/4)%5)+5)%5;return sector>=3?0:sectorFarmland(b,index,lod,kind);};
@@ -7357,17 +7358,17 @@ function makeOrdinaryTrafficTrain(style,count){
   const pool=Object.values(STATE.vehicles),selected=STATE.consist.map(id=>STATE.vehicles[id]),heads=pool.filter(v=>['diesel','electric','steam'].includes(cabType(v))),head=selected.find(v=>heads.includes(v))||heads[0];
   const source=selected.find(v=>v.kind==='car')||pool.find(v=>v.emuCoach)||head;
   if(!head||!source)return null;
-  const freight=style==='CR400BF'||selected.some(v=>/货|敞车|棚车|平车|罐车/.test(BYID[v.body]?.name||'')),total=clamp(Math.round(count||5),3,16)+1,b=new Buf(),stock=[];
+  const freight=style==='CR400BF'||selected.some(v=>/货|敞车|棚车|平车|罐车/.test(BYID[v.body]?.name||'')),total=clamp(Math.round(count||5),3,16)+1,instances=[],cache=new Map(),stock=[];
   let offset=0,previous=0;const cutaway=ENV.cutaway;ENV.cutaway=false;
   try{for(let i=0;i<total;i++){
     const v=i===0?JSON.parse(JSON.stringify(head)):ordinaryTrailer(source,'ordinary-'+style+'-'+i,freight);
     v.id='ordinary-'+style+'-'+i;v.inspection=false;v.emuRearCab=false;v.coupledFront=false;delete v.noseStyle;
-    const built=buildVehicle(v);if(i)offset+=(previous+built.len)/2+.6;previous=built.len;
-    const model=M4.trans(0,0,-offset);b.merge(built.buf,model);
-    for(const p of built.pantos||[])b.merge(p.buf,M4.mul(model,M4.trans(p.x||0,p.y||0,p.z||0)));
+    const item=trafficGeometry(v,cache,true),built=item.built;if(i)offset+=(previous+built.len)/2+.6;previous=built.len;
+    const model=M4.trans(0,0,-offset);instances.push({mesh:item.mesh,model});
+    
     stock.push({vehicle:v,offset,length:built.len,reverse:false,role:i===0?'locomotive':freight?'freight':'coach'});
   }}finally{ENV.cutaway=cutaway;}
-  const mesh=R.makeMerged(b.v,b.i,false);Object.assign(mesh,{stock,trainLength:offset+previous,carCount:total-1,totalVehicles:total,railGrade:true,visibleTraffic:true,detailVertices:b.v.length/13,finiteGeometry:b.v.every(Number.isFinite),lineKind:'conventional',rollingStockSchema:2});return mesh;
+  const mesh=trafficAssembly(instances);Object.assign(mesh,{stock,trainLength:offset+previous,carCount:total-1,totalVehicles:total,railGrade:true,visibleTraffic:true,lineKind:'conventional',rollingStockSchema:2});return mesh;
 }
 function buildOrdinaryFreight(v){
   const b=new Buf(),L=BYID[v.body]?.st.len||12.6,body=[.36,.23,.17],steel=[.20,.23,.25],bogies=[],positions=[-L/2+2,L/2-2];
@@ -7644,7 +7645,7 @@ window.RAILWAY_LOW_END=DEVICE_PROFILE.mobile||DEVICE_PROFILE.weak||DEVICE_PROFIL
 if(window.RAILWAY_LOW_END&&!localStorage.getItem('railwaySettingsV1'))Object.assign(MENU_SETTINGS,{resolution:0,model:0,trees:0,sky:0,shadows:0,distance:0});
 const ADAPTIVE={enabled:MENU_SETTINGS.adaptive!==false,scale:window.RAILWAY_LOW_END?.7:1,tier:window.RAILWAY_LOW_END?2:0,average:16.7,frames:0,last:0,recovery:0,requested:{...MENU_SETTINGS},lodFrame:-1,scenery:new Map()};
 function adaptiveApply(){const q=ADAPTIVE.requested,enabled=ADAPTIVE.enabled;window.RAILWAY_MAX_DPR=enabled?(DEVICE_PROFILE.mobile?1.5:2):Infinity;window.RAILWAY_SKIP_SHADOW=enabled&&ADAPTIVE.tier>=2;window.RAILWAY_PIXEL_BUDGET=enabled?(DEVICE_PROFILE.mobile?1600000:8300000):100000000;window.RAILWAY_RENDER_SCALE=[.85,1.25,1.6,2.2,3][q.resolution??1]*(enabled?ADAPTIVE.scale:1);const shadow=enabled?Math.min(q.shadows??2,ADAPTIVE.tier>=2?0:ADAPTIVE.tier===1?1:2):q.shadows??2;if(shadow!==ADAPTIVE.shadow){R.setShadowQuality(shadow);ADAPTIVE.shadow=shadow;}R.resize();}
-function adaptiveFrame(ms,now=performance.now()){if(!ADAPTIVE.enabled||document.hidden||!Number.isFinite(ms)||ms<1||ms>5000)return;ADAPTIVE.frames++;ADAPTIVE.average=ADAPTIVE.average*.92+Math.min(ms,250)*.08;if((ADAPTIVE.frames<8&&ADAPTIVE.average<80)||now-ADAPTIVE.last<1800)return;ADAPTIVE.last=now;let changed=false;const target=DEVICE_PROFILE.mobile?35:23;if(ADAPTIVE.average>target){const next=Math.max(.35,ADAPTIVE.scale-(ADAPTIVE.average>60?.18:.10));changed=next!==ADAPTIVE.scale;ADAPTIVE.scale=next;ADAPTIVE.recovery=now;}else if(ADAPTIVE.average<(DEVICE_PROFILE.mobile?26:18)&&now-ADAPTIVE.recovery>12000){const next=Math.min(1,ADAPTIVE.scale+.05);changed=next!==ADAPTIVE.scale;ADAPTIVE.scale=next;ADAPTIVE.recovery=now;}ADAPTIVE.tier=ADAPTIVE.scale<.55?3:ADAPTIVE.scale<.78?2:ADAPTIVE.scale<.94?1:0;if(changed)adaptiveApply();}
+function adaptiveFrame(ms,now=performance.now()){if(!ADAPTIVE.enabled||document.hidden||ROUTE_MAP.open||!Number.isFinite(ms)||ms<1||ms>5000)return;ADAPTIVE.frames++;ADAPTIVE.average=ADAPTIVE.average*.92+Math.min(ms,250)*.08;if((ADAPTIVE.frames<8&&ADAPTIVE.average<80)||now-ADAPTIVE.last<1800)return;ADAPTIVE.last=now;let changed=false;const target=DEVICE_PROFILE.mobile?35:23;if(ADAPTIVE.average>target){const next=Math.max(.35,ADAPTIVE.scale-(ADAPTIVE.average>60?.18:.10));changed=next!==ADAPTIVE.scale;ADAPTIVE.scale=next;ADAPTIVE.recovery=now;}else if(ADAPTIVE.average<(DEVICE_PROFILE.mobile?26:18)&&now-ADAPTIVE.recovery>12000){const next=Math.min(1,ADAPTIVE.scale+.05);changed=next!==ADAPTIVE.scale;ADAPTIVE.scale=next;ADAPTIVE.recovery=now;}ADAPTIVE.tier=ADAPTIVE.scale<.55?3:ADAPTIVE.scale<.78?2:ADAPTIVE.scale<.94?1:0;if(changed)adaptiveApply();}
 const adaptiveSettings=applyMenuSettings;applyMenuSettings=function(rebuild=false){ADAPTIVE.requested={...MENU_SETTINGS};ADAPTIVE.enabled=MENU_SETTINGS.adaptive!==false;adaptiveSettings(rebuild);adaptiveApply();};
 const adaptiveTiles=viewTiles;viewTiles=function(){return ADAPTIVE.enabled?Math.min(adaptiveTiles(),ADAPTIVE.tier>=2?2:4):adaptiveTiles();};
 const adaptiveMenu=menuPage;menuPage=function(page){adaptiveMenu(page);if(page==='settings'){const b=menuButton('自适应性能',()=>{MENU_SETTINGS.adaptive=!(MENU_SETTINGS.adaptive!==false);applyMenuSettings();menuPage('settings');});b.id='adaptiveQuality';b.setAttribute('aria-pressed',String(ADAPTIVE.enabled));$('railwayMenuPanel').insertBefore(b,$('railwayMenuPanel').lastChild);}};
@@ -7669,6 +7670,8 @@ const forestDetailDraw=R.draw.bind(R);R.draw=function(mesh,model,alpha){if(mesh?
 const restoredBlueprint=loadVehicleBlueprint;loadVehicleBlueprint=function(index){if(readVehicleBlueprints()[index]?.vehicle?.freeAssembly){toast('方案中有当前版本不支持的零件。','warn');return null;}return restoredBlueprint(index);};
 const mobileSessionUI=initEnvironmentUI;initEnvironmentUI=function(){mobileSessionUI();if(!DEVICE_PROFILE.mobile)return;const tools=$('sessionTools'),menu=document.createElement('details'),summary=document.createElement('summary'),panel=document.createElement('div');summary.textContent='游戏';panel.className='mobileSessionMenu';while(tools.firstChild)panel.appendChild(tools.firstChild);menu.append(summary,panel);tools.appendChild(menu);panel.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false;});const style=document.createElement('style');style.textContent='#sessionTools{max-width:80vw!important;padding:0!important;background:none!important}#sessionTools details{position:relative}#sessionTools summary{list-style:none;padding:10px 15px;min-height:42px;box-sizing:border-box;border:1px solid #53697f;border-radius:8px;background:#102338;color:#dce7ef;cursor:pointer}#sessionTools .mobileSessionMenu{position:absolute;right:0;top:100%;width:min(280px,85vw);display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#0b1c2cf5;border:1px solid #53697f;border-radius:8px}#sessionTools details:not([open])>.mobileSessionMenu{display:none}';document.head.appendChild(style);};
 function inlandWaterReserved(x,z,w=24,d=28){const center=Math.round(z/1600)*1600;if(marineBase(center)>.025||!(cityDistrict(Math.round(z/1600)).scenery==='mountain'||riverValley(center)>.1))return false;return Math.abs(x-(225+65*Math.sin(z*.0017)))<w/2+40+Math.min(50,d*.12);}
+function trafficGeometry(vehicle,cache,pantoOffset){const key=JSON.stringify({...vehicle,id:'',name:''});if(cache.has(key))return cache.get(key);const built=buildVehicle(vehicle),b=new Buf();b.merge(built.buf,M4.ident());for(const p of built.movingParts||[])b.merge(p.buf,couplerPartMatrix(p,vehicle));for(const p of built.pantos||[])b.merge(p.buf,pantoOffset?M4.trans(p.x||0,p.y||0,p.z||0):M4.ident());const mesh=R.makeMerged(b.v,b.i,false);mesh.railGrade=true;mesh.trafficVertexCount=b.v.length/13;mesh.trafficFinite=b.v.every(Number.isFinite);const item={built,mesh};cache.set(key,item);return item;}
+function trafficAssembly(instances){const indices=m=>m.parts?m.parts.reduce((n,p)=>n+indices(p),0):m.count||0;return {instances,count:instances.reduce((n,i)=>n+indices(i.mesh),0),model:M4.ident(),castShadow:true,proc:0,alpha:false,detailVertices:instances.reduce((n,i)=>n+i.mesh.trafficVertexCount,0),finiteGeometry:instances.every(i=>i.mesh.trafficFinite),uniqueGeometries:new Set(instances.map(i=>i.mesh)).size};}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
 else boot();
 </script>
