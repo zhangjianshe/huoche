@@ -4,6 +4,16 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.10.0 更新
+
+从零新建车辆默认使用绿点自由拼装，旧存档及预制车辆仍可使用原编辑方式。每个零件的数据只保留四个连接点，多余节点已删除；节点为贴在表面的哑光绿色 3D 半球，不发光。轨道安装点间隔 0.5 米，编辑时提供附近四个安装点。
+
+可以先装轮对，再连接弹簧、结构板、蒙皮和逐个座椅；不按槽位限制位置，可通过鼠标拖动、坐标和三轴旋转布置。车体预制件在自由模式中作为结构板段使用，蒙皮作为独立面板，质量和价格按板段或单个座椅计算。支持自动对齐、重合节点连接、连接音效、组件移动、复制、删除、撤销与重做。透视装配可以隐藏蒙皮，方便安排内饰。
+
+装配场无重力。出库前需把单辆车连接成整体并通过碰撞检查；线路上启用竖直重力及碰撞限位，轮对需对准轨道。连接当前按刚性结构处理，采用分件包围体检测，不等同于 KSP 的完整多体动力学。各零件的位置、旋转、连接关系和用途可以保存至方案库及游戏存档。所有 1,359 个零件均检查了连接点、碰撞体和有限几何数据。
+
+普通内燃、电力、蒸汽机车的动力和极速限制也适用于创造模式，免费安装等创造模式功能保留。双端电力机车前后端轮廓同步处理。
+
 ## 1.9.0 更新
 
 普速柴油、电力、蒸汽机车采用独立动力约束，清除车体与驾驶室识别中的残留动车属性；不再累计柴油机与牵引电机功率。车型极速限制牵引输出，加速度按用途限制，增强常用制动。普通机车最多安装前后两个驾驶室，配有对应外窗、车门及司机台；柴油机新增随负荷变化的独立音效。

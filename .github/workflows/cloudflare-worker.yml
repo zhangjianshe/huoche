@@ -48,6 +48,8 @@ jobs:
         run: node scripts/ci-test.mjs test:ordinary-map
       - name: 检查独立机车动力、货车模型和生涯任务科技
         run: node scripts/ci-test.mjs test:stock-career
+      - name: 检查自由拼装、四节点、碰撞和重力
+        run: node scripts/ci-test.mjs test:free-assembly
       - name: 检查多语言和画质设置
         run: node scripts/ci-test.mjs test:localization
       - name: 检查五十种语言的完整覆盖与界面稳定性
