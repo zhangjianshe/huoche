@@ -4,6 +4,18 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.9.0 更新
+
+普速柴油、电力、蒸汽机车采用独立动力约束，清除车体与驾驶室识别中的残留动车属性；不再累计柴油机与牵引电机功率。车型极速限制牵引输出，加速度按用途限制，增强常用制动。普通机车最多安装前后两个驾驶室，配有对应外窗、车门及司机台；柴油机新增随负荷变化的独立音效。
+
+细化车头截面、缩小整流罩开口，增加短鼻 CR400AF-Z 变体，车钩机构仍保留舱内封闭与伸缩检查。动车单臂受电弓采用单根下臂、上框架、绝缘子与碳滑板，接触点与接触线对齐。海岸增加干湿沙滩和颗粒材质过渡。
+
+车间新增干线内燃、调车、货运电力、快速客运机车模板；敞车、棚车、平板车、罐车、漏斗车使用不同模型，可加入玩家编组。预置车辆按完整部件价格收费。
+
+新建存档可选择生涯模式，也可从“生涯”窗口启用。支持列车制造、客运、货运与恒速试验委托，最多同时执行三个，完成后领取经费和科技点；每个新站首次停车获得五点科技。六级科技分支按前置条件研发并解锁安装，任务、货物、科技与领奖记录随存档和更新保留。
+
+机车性能分级参考[中车 HXD3C 产品资料](https://www.crrcgc.cc/crrcgc/2016-01/19/article_41F18B5E06B24F4EAF5DD8FB76107F9E.html)，受电弓结构参考[Schunk 单臂受电弓资料](https://www.schunk-group.com/transit-systems/en/products/pantographs-rail)。游戏模板为近似模型，具体性能还取决于实际安装零件和编组重量。
+
 ## 1.8.12 更新
 
 普速 AI 使用独立普通客车和敞车编组，清除从动车模板继承的车头属性。按线路重建站房缓存；普速站采用低站台、砖墙和坡屋顶，高速站保留高站台与现代站房。高架双线分成独立桥面，普通区段中间留空。
