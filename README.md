@@ -1,26 +1,20 @@
-## 1.10.2 拼装操作调整
-
-移除坐标、连接点编号、空中高度等复杂选项。交互摆放只能接轨道或已有零件连接点，只有轮轴可直接接轨道。拿起的新零件退回零件栏取消，已装零件退回则拆除，右键在场景中取消拿取，撤销可恢复。安装点按部件用途设置，底板增加实体悬挂座，绿色半球保持哑光并减小尺寸。参考拼装教程：https://www.youtube.com/watch?v=KgOrjudn_qo 。
-
 # 坎巴拉火车计划 · Huoche
 
 A WebGL railway construction and driving game. The game content lives in `public/index.html`; the Windows edition embeds it in a native WinForms/WebView2 window. Creative mode, weather, scenery, sound synthesis and browser-local saves are included.
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
-## 1.10.1 更新
+## 1.11.0 更新
 
-修复玩家使用自由拼装车辆时，普速 AI 拖车复制到空转向架的问题。AI 机车采用完整预制模型，拖车从标准样板补齐实际轮组和构架，不修改玩家自制车辆。连接点数量、哑光材质和自由拼装布局保持一致。
+按用户要求恢复 1.9 的槽位拼装，撤销 1.10 的绿点自由拼装、浮空摆放与相关操作。读取含自由拼装车辆的存档时，会先备份到本机 localStorage 的 railwayRetiredFreeAssemblyBackup，再保留常规车辆；没有常规车辆时恢复样板车辆，保留资金与生涯进度。
 
-## 1.10.0 更新
+车库的车辆条带可直接加入或移出编组，编组场可新建五种实际货车；修改后重建运行列车模型。手机增加牵引、制动、鸣笛、地图与视角触控，自动控制像素数量、阴影、远景范围与树木细节。自适应可在设置中关闭以保留手动画质上限；并无 RTX 5090 实机或所有低配手机的帧率保证。
 
-从零新建车辆默认使用绿点自由拼装，旧存档及预制车辆仍可使用原编辑方式。连接点按部件用途生成：弹簧两个、轮轴四个、车架八个，底板带实体悬挂接座和前后拼接点；节点为贴在表面的哑光绿色 3D 半球，不发光。轨道安装点间隔 0.5 米，编辑时提供附近四个安装点。
+城市横向延伸至更多街区，以近景窗框/阳台/屋顶设备、中景立面和远景体块分级绘制，逐帧分批建立城镇与细节，减少集中创建的停顿。山区增加离铁路净空外的高山坡面、蜿蜒水道及岸线，保持原轨面和地形清理逻辑。
 
-可以先装轮对，再连接弹簧、结构板、蒙皮和逐个座椅；不按槽位限制位置，可通过鼠标拖动、坐标和三轴旋转布置。车体预制件在自由模式中作为结构板段使用，蒙皮作为独立面板，质量和价格按板段或单个座椅计算。支持自动对齐、重合节点连接、连接音效、组件移动、复制、删除、撤销与重做。透视装配可以隐藏蒙皮，方便安排内饰。
+每 3600 秒有效游玩时间轮换一个季节，四季循环；暂停和主菜单不推进。树叶色彩与稀疏程度连续变化，秋季有落叶，冬季积雪、春季融雪，天气颜色和降水量缓变。时钟随存档保存。
 
-装配场无重力。出库前需把单辆车连接成整体并通过碰撞检查；线路上启用竖直重力及碰撞限位，轮对需对准轨道。连接当前按刚性结构处理，采用分件包围体检测，不等同于 KSP 的完整多体动力学。各零件的位置、旋转、连接关系和用途可以保存至方案库及游戏存档。所有 1,359 个零件均检查了连接点、碰撞体和有限几何数据。
-
-普通内燃、电力、蒸汽机车的动力和极速限制也适用于创造模式，免费安装等创造模式功能保留。双端电力机车前后端轮廓同步处理。
+网页版首次成功缓存后可离线重开，不缓存版本查询和带参数的更新请求。首次启动仍需完整下载，缓存可能被浏览器清理。手机测试采用触屏与低配模拟，并非所有手机实机验证。
 
 ## 1.9.0 更新
 
@@ -132,7 +126,7 @@ Driving uses one compact toolbar. Workshop appearance, creative mode and render 
 
 Dispatch randomly assigns ordinary or priority service at departure. Route requests check occupancy again before opening; track 2 contains a parked AI service. Signals and ATP react to preceding trains, scheduled maintenance and priority conflicts. This is a local simulation with simplified timed dispatch, not a railway interlocking simulator.
 
-Weather follows the calendar season automatically, with a weather interval every four simulated minutes and a calendar month every two simulated hours. Station layouts vary by location, including left/right arrangements and 13/16-track hubs with overhead concourses. Terrain, stations and towns stream around unbounded world coordinates.
+Weather follows the calendar season automatically, with weather intervals and a smooth season transition every active play hour. Station layouts vary by location, including left/right arrangements and 13/16-track hubs with overhead concourses. Terrain, stations and towns stream around unbounded world coordinates.
 
 `npm run test:network` covers model/paint variants, level nose undersides, station variety, signal causes, route occupancy, ATP, seasonal weather and the compact driving UI.
 

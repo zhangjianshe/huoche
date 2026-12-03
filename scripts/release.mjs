@@ -6,3 +6,5 @@ const content=text.replace(/const GAME_RELEASE='\d+\.\d+\.\d+'/,`const GAME_RELE
 fs.writeFileSync(game,content);const contentSha256=crypto.createHash('sha256').update(content).digest('hex');
 fs.writeFileSync(new URL('../public/version.json',import.meta.url),JSON.stringify({version,contentSha256},null,2)+'\n');
 const pkg=new URL('../package.json',import.meta.url),data=JSON.parse(fs.readFileSync(pkg,'utf8'));data.version=version;fs.writeFileSync(pkg,JSON.stringify(data,null,2)+'\n');console.log(`Prepared consistent release ${version} (${contentSha256.slice(0,12)}).`);
+
+const offlineWorker=new URL('../public/sw.js',import.meta.url);if(fs.existsSync(offlineWorker))fs.writeFileSync(offlineWorker,fs.readFileSync(offlineWorker,'utf8').replace(/const SHELL_CACHE='[^']+'/,"const SHELL_CACHE='huoche-shell-"+version+"'"));

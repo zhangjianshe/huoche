@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url)),html=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),manifest=JSON.parse(fs.readFileSync(path.join(root,'public','version.json'),'utf8')),meta=JSON.parse(fs.readFileSync(path.join(root,'deployment.json'),'utf8'));
 const sha=crypto.createHash('sha256').update(html.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')).digest('hex');
 if(sha!==manifest.contentSha256||sha!==meta.contentSha256||manifest.version!==meta.version)throw Error('Worker artifact hash/version mismatch');
-const allowed=new Set(['index.html','version.json','favicon.ico','_headers','.assetsignore']);
+const allowed=new Set(['index.html','sw.js','version.json','favicon.ico','_headers','.assetsignore']);
 for(const entry of fs.readdirSync(path.join(root,'public'),{withFileTypes:true}))if(!entry.isFile()||!allowed.has(entry.name))throw Error('Unexpected file in deployment: '+entry.name);
 if(!fs.readFileSync(path.join(root,'wrangler.jsonc'),'utf8').includes('huoche.mapway.cn'))throw Error('Custom domain missing');
 console.log('Worker artifact verified:',manifest.version);

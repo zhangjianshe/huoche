@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const base=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(base,'..'),out=path.join(root,'dist','worker');
-const files=['index.html','version.json','favicon.ico','_headers','.assetsignore'];
+const files=['index.html','sw.js','version.json','favicon.ico','_headers','.assetsignore'];
 fs.mkdirSync(path.join(out,'public'),{recursive:true});
 for(const name of files)fs.copyFileSync(path.join(root,'public',name),path.join(out,'public',name));
 fs.copyFileSync(path.join(root,'wrangler.jsonc'),path.join(out,'wrangler.jsonc'));
