@@ -7758,11 +7758,11 @@ const SERVICE_ROAD_CACHE={kind:null,heights:new Map()};
 function serviceRoadHeight(z){const kind=serviceLine();if(SERVICE_ROAD_CACHE.kind!==kind){SERVICE_ROAD_CACHE.kind=kind;SERVICE_ROAD_CACHE.heights.clear();}const key=Math.round(z*100),map=SERVICE_ROAD_CACHE.heights;if(map.has(key))return map.get(key);const value=terrainGroundElevation(key/100,108)+.10;if(map.size>12000){let n=0;for(const k of map.keys()){map.delete(k);if(++n>=6000)break;}}map.set(key,value);return value;}
 highwayChunk=function(index){
  const b=new Buf(),L=WORLD.trackLen,base=index*L;
- for(let dz=-L/2;dz<L/2;dz+=20){const z=base+dz;if(marineBase(z)>.025)continue;const y=serviceRoadHeight(z+10),start=b.v.length;
+ for(let dz=-L/2;dz<L/2;dz+=20){const z=base+dz;if(marineBase(z)>.025||marineBase(z+20)>.025)continue;const y=serviceRoadHeight(z+10),start=b.v.length;
   for(const side of [-1,1]){const x=side*108;b.box(8,.14,20,x,y-.07,dz+10,[.14,.16,.17],{metal:0,rough:1});for(const edge of [-1,1])b.box(.12,.015,19.8,x+edge*3.6,y+.01,dz+10,[.85,.85,.76],MAT.paint);b.box(.12,.015,5,x,y+.01,dz+10,[.88,.86,.68],MAT.paint);}
   for(let i=start;i<b.v.length;i+=13)b.v[i+1]+=serviceRoadHeight(base+b.v[i+2])-y;
  }
- const m=R.makeMerged(b.v,b.i,false);m.keepTerrain=true;m.model=M4.trans(0,0,base);m.sharedRoadDatum=true;return m;
+ const m=R.makeMerged(b.v,b.i,false);m.keepTerrain=true;m.model=M4.trans(0,0,base);m.sharedRoadDatum=true;m.seaExcluded=b.i.length===0;return m;
 };
 const serviceCarDraw=R.draw;R.draw=function(m,model,alpha){if(m&&HIGHWAY.models?.includes(m)&&model){const z=model[14];if(marineBase(z)>.025)return;model=new Float32Array(model);model[13]=serviceRoadHeight(z)-.01;m.keepTerrain=true;}return serviceCarDraw(m,model,alpha);};
 function serviceAirSound(level=.12){if(!SND.ready||SND.muted)return;const ctx=SND.ctx,source=ctx.createBufferSource(),buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.65),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);source.buffer=buffer;const filter=ctx.createBiquadFilter(),gain=ctx.createGain();filter.type='lowpass';filter.frequency.value=1700;gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(level,ctx.currentTime+.06);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.65);source.connect(filter);filter.connect(gain);gain.connect(SND.master);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};source.start();}
