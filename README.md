@@ -4,6 +4,18 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.11.3 更新
+
+车库、装配面板和车辆条带的“加入编组”每点一次就追加一辆，不再切换成移出。重复添加生成独立车辆，原来的车辆不删除；只在明确点“移出”或“删除”时减少。复制按整车造价计费，创造模式免费。
+
+中文调度采用更低默认音量、0.94 语速、自然语音优先、短暂停顿和队列播报，不再每次打断重播；增加独立语音音量设置。自然声音是否存在取决于操作系统，缺少自然声音时保留系统可用音色。
+
+车漆和建筑降低镜面感，货车补充制动缸、风缸、制动连杆、手制动轮、软管和紧固件；客车补充风挡折棚与门边把手，修正棚车过高的半圆屋顶。
+
+运行 `npm run benchmark:trs` 生成固定镜头、固定光照的修改前后截图及报告，输出到 `archive/verification/trs-benchmark/`。参考为 N3V/Steam 的 TRS22 官方资料。报告明确区分几何/材质自检和 TRS 整体画质，当前标记 **NOT_CERTIFIED**；没有原作同场景实测，也未成功读取完整参考帧，不虚构对标通过或相似度。
+
+手机触控条、手机菜单与手机专用布局仅在识别为手机设备时启用。桌面浏览器窗口缩窄或使用触摸屏不会触发；Windows 内嵌桌面版始终使用桌面界面。
+
 ## 1.11.2 更新
 
 按用户要求恢复 1.9 的槽位拼装，撤销 1.10 的绿点自由拼装、浮空摆放与相关操作。读取含自由拼装车辆的存档时，会先备份到本机 localStorage 的 railwayRetiredFreeAssemblyBackup，再保留常规车辆；没有常规车辆时恢复样板车辆，保留资金与生涯进度。
