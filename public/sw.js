@@ -1,5 +1,5 @@
 /* Cache only this same-origin game shell. Updates and version checks always use the network. */
-const SHELL_CACHE='huoche-shell-1.11.4-e26878cf7289';
+const SHELL_CACHE='huoche-shell-1.11.4-824704475af3';
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(['/','/favicon.ico']))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('huoche-shell-')&&k!==SHELL_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin||url.search||url.pathname==='/version.json')return;if(event.request.mode!=='navigate'&&url.pathname!=='/favicon.ico')return;event.respondWith(caches.open(SHELL_CACHE).then(async cache=>{const key=url.pathname==='/index.html'?'/':url.pathname,cached=await cache.match(key);if(cached)return cached;const response=await fetch(event.request);if(response.ok)await cache.put(key,response.clone());return response;}));});

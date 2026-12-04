@@ -7754,7 +7754,8 @@ const serviceStationBase=makeStreamingStation;makeStreamingStation=function(s){c
  if(m.access)R.freeMesh(m.access);const access=new Buf(),side=-s.side;for(let x=24;x<108;x+=4){const mid=x+2,t=(mid-24)/84,y=lerp(routeElevation(s.z+95),serviceRoadHeight(s.z+95),t);access.box(4.05,.16,7,side*mid,y-.08,95,[.17,.18,.19],{metal:0,rough:1});}m.access=R.makeMerged(access.v,access.i,false);m.access.keepTerrain=true;m.access.model=m.model;m.passengers=R.makeMerged(b.v,b.i,false);m.passengers.railGrade=true;m.passengers.model=m.model;return m;};
 const servicePeopleDraw=R.draw;R.draw=function(m,model,alpha){servicePeopleDraw(m,model,alpha);if(m?.passengers)servicePeopleDraw(m.passengers,model||m.model,alpha);};
 const servicePeopleFree=R.freeMesh;R.freeMesh=function(m){if(m?.passengers)servicePeopleFree(m.passengers);return servicePeopleFree(m);};
-function serviceRoadHeight(z){return terrainGroundElevation(z,108)+.10;}
+const SERVICE_ROAD_CACHE={kind:null,heights:new Map()};
+function serviceRoadHeight(z){const kind=serviceLine();if(SERVICE_ROAD_CACHE.kind!==kind){SERVICE_ROAD_CACHE.kind=kind;SERVICE_ROAD_CACHE.heights.clear();}const key=Math.round(z*100),map=SERVICE_ROAD_CACHE.heights;if(map.has(key))return map.get(key);const value=terrainGroundElevation(key/100,108)+.10;if(map.size>12000){let n=0;for(const k of map.keys()){map.delete(k);if(++n>=6000)break;}}map.set(key,value);return value;}
 highwayChunk=function(index){
  const b=new Buf(),L=WORLD.trackLen,base=index*L;
  for(let dz=-L/2;dz<L/2;dz+=20){const z=base+dz;if(marineBase(z)>.025)continue;const y=serviceRoadHeight(z+10),start=b.v.length;
