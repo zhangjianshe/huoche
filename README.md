@@ -4,6 +4,18 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.11.4 更新
+
+双向前视镜头放在实际车端外，追尾镜头放在整列尾端外，并补偿线路纵坡；隧道沿用前视净空。普速钩舌式与动车密接式车钩分开建模，保留连挂接触面及伸缩杆，修正高速中间车前后车钩高度不一致。
+
+驾驶面板展开后可选集装箱、钢材、煤炭、箱装货物、液体货物并装载。检查停车、车站范围及车厢兼容性；装载增加质量并显示对应外部货物，棚车和罐车货物保持封闭。无合适车厢时拒绝装载并提示加车。
+
+客车门 O 键可重绑定，采用平移开启动画及门洞；停车才能操作，门未关妥禁止牵引。站台增加乘客。ATO 自动控速允许设置目标速度，受线路和车型限速、调度停车点限制；手动牵引、制动、换向会退出 ATO。
+
+站台净空、站房/雨棚高度统一至轨面；道路使用连续高度，汽车轮底与路面使用同一高度基准。增加渐变轮轨噪声、制动及车门排气，降低合成制动尖音。这些是定位到的场景修复，不表示所有无限线路的穿模组合都已穷尽验证。
+
+新增界面词条使用本地词表；清除误生成的巨型拼接翻译键，保留运行时零件名称及截断文本词条，减小网页体积。
+
 ## 1.11.3 更新
 
 车库、装配面板和车辆条带的“加入编组”每点一次就追加一辆，不再切换成移出。重复添加生成独立车辆，原来的车辆不删除；只在明确点“移出”或“删除”时减少。复制按整车造价计费，创造模式免费。
