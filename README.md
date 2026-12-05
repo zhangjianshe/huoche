@@ -4,6 +4,10 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.11.6 修正
+
+修正后驾驶端翻转后的门框、踏步和门洞坐标；增加真实网格位置检查，防止门框悬浮到鼻锥附近。包含下述 1.11.5 全部功能。
+
 ## 1.11.5 更新
 
 右上角倍速下拉框及选项统一为白底黑字，仅调整该控件。申请连挂改为预设列表，包含车辆方案、存档编组和车库车辆，可选前端或后端。运行中先制动停稳，前后净空满足后保留进路并播放来车鸣笛、黑屏淡变、低速对接、黑屏返回驾驶视角；取消不会追加车辆，完成连接时保留原编组所有车辆的世界位置。不同联挂单元保留各自预设涂装。
