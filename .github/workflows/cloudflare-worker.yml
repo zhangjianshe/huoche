@@ -36,6 +36,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: 检查回退拼装、手机自适应和季节过渡
         run: node scripts/ci-test.mjs test:adaptive-climate
+      - name: 检查车门即时切换、整列升弓和分相故障
+        run: node scripts/ci-test.mjs test:doors-pantographs
       - name: 检查预设连挂过场和倍速控件
         run: node scripts/ci-test.mjs test:preset-coupling
       - name: 检查旅客上下车、配套涂装和时刻表
