@@ -4,6 +4,18 @@ A WebGL railway construction and driving game. The game content lives in `public
 
 The route streams new terrain and varied stations as you travel, retires distant geometry, and preserves increasing world distance. Rendering uses a floating origin for long journeys. Large stations have up to sixteen tracks. Request an arrival track from the local simulated dispatcher; the granted route controls the turnout path and entry signal. Optional Chinese speech and ATP braking provide approach and overspeed notices in normal mode; creative mode bypasses enforcement. Speech availability depends on the browser's installed voices. CRH380A, CR400AF, CR400BF and CRH2A-inspired nose profiles can be selected in the workshop settings; these are procedural approximations, not engineering replicas.
 
+## 1.11.5 更新
+
+右上角倍速下拉框及选项统一为白底黑字，仅调整该控件。申请连挂改为预设列表，包含车辆方案、存档编组和车库车辆，可选前端或后端。运行中先制动停稳，前后净空满足后保留进路并播放来车鸣笛、黑屏淡变、低速对接、黑屏返回驾驶视角；取消不会追加车辆，完成连接时保留原编组所有车辆的世界位置。不同联挂单元保留各自预设涂装。
+
+站台旅客沿站台走动，按岛式站台相邻股道匹配停车列车；开门后经门口、过道进入座位，下一站可下车。关闭车门会等待正在上下车的旅客完成通行。旅客采用共享姿态模型，关门后不绘制被封闭车体挡住的座位乘客。
+
+没有货车厢的编组会立即锁定货运选择、装载和卸载控件。车门按实际车厢地板高度及曲面重做，先外移再侧滑，并去除穿过门洞的静态蒙皮与涂装。动车组车厢继承头车车型、涂装和蒙皮；高铁目录不再提供双弓/三弓系统，每节车最多一套单弓。
+
+驾驶面板新增时刻表，显示车次、后续站点、计划到发、预计到达以及正点/提前/晚点；时刻表随存档保存。高铁采用 G/D/C，普速采用 K/T/Z 或纯数字车次。显示均为游戏内编排，非真实铁路运行图。
+
+进路允许提前提交并排队，包括咽喉占用时；调度持续复核占用与当前列车几何路径，冲突解除后开放，不在列车下方直接改道。扩大站区与联络线的地形净空，防止丘陵地形遮住轨道。
+
 ## 1.11.4 更新
 
 双向前视镜头放在实际车端外，追尾镜头放在整列尾端外，并补偿线路纵坡；隧道沿用前视净空。普速钩舌式与动车密接式车钩分开建模，保留连挂接触面及伸缩杆，修正高速中间车前后车钩高度不一致。

@@ -11,14 +11,14 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
     const routes=await page.evaluate(async()=>{
       const all=Array.from({length:50},(_,i)=>routeStation(i)),stations=[all.find(s=>s.size===0&&!s.seaExcluded),all.find(s=>s.size===2&&!s.seaExcluded)],out=[];
       for(const s of stations){ROUTE.stations=[s];STREAM.route={...s,track:1,x:0};STREAM.request=null;STREAM.transition=null;RAIL_NETWORK.active=null;STATE.trainZ=s.z-40;CONTROL.direction=1;
-        $('dispatchTrack').value='2';const before=stationPath(STATE.trainZ);requestRoute();out.push({size:s.size,refused:!STREAM.request&&STREAM.route.track===1,before,after:stationPath(STATE.trainZ)});
+        $('dispatchTrack').value='2';const before=stationPath(STATE.trainZ);requestRoute();out.push({size:s.size,accepted:!!STREAM.request&&STREAM.route.track===1,before,after:stationPath(STATE.trainZ)});
       }
       const s=stations[0];ROUTE.stations=[s];STREAM.route=null;STREAM.request=null;STATE.trainZ=s.z-2000;OPER.moving=[];$('dispatchTrack').value='1';requestRoute();const queued=!!STREAM.request;
-      STATE.trainZ=s.z-300;await new Promise(r=>setTimeout(r,1050));const cancelled=!STREAM.request&&!STREAM.route;
+      STATE.trainZ=s.z-300;await new Promise(r=>setTimeout(r,1050));const granted=!STREAM.request&&STREAM.route?.track===1;
       STREAM.transition=null;STATE.trainZ=s.z-500;RAIL_NETWORK.active=railJunction(s.index);const crossing=routeGeometryConflict(s,5.2,true);RAIL_NETWORK.active=null;
-      return {out,queued,cancelled,crossing:!!crossing};
+      return {out,queued,granted,crossing:!!crossing};
     });
-    assert(routes.out.every(r=>r.refused&&r.before===r.after));assert(routes.queued&&routes.cancelled&&routes.crossing);
+    assert(routes.out.every(r=>r.accepted&&r.before===r.after));assert(routes.queued&&routes.granted&&routes.crossing);
     const equipment=await page.evaluate(()=>{
       const head=STATE.vehicles[STATE.consist[0]];STATE.speed=35;setCouplerTarget(head,false);const refused=!setCouplerTarget(head,true)&&!head.couplerDeployed,requestRefused=!requestCoupling();STATE.speed=0;
       const ai=makeTrafficTrain('CRH380A',3),finite=ai.finiteGeometry,closed=ai.stock.every(c=>!c.vehicle.couplerDeployed&&!c.vehicle.coupledFront),unique=ai.stock.every(c=>!STATE.vehicles[c.vehicle.id]);R.freeMesh(ai);
