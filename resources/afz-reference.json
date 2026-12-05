@@ -1,0 +1,21 @@
+{
+  "model": "CR400AF-Z",
+  "purpose": "Visual reference for the dedicated AF-Z profile; photographs are not bundled with game assets.",
+  "sources": [
+    {
+      "url": "https://www.crrcgc.cc/sfgf/2022-06/23/article_8841CF845F3F45769A8DF06CFCE5B484.html",
+      "type": "Manufacturer identification and livery reference"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:CR400AF-Z-2252@SPK_(20210626113836).jpg",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "type": "Photographic reference only"
+    },
+    {
+      "url": "https://www.bilibili.com/read/cv17436505/",
+      "type": "Secondary side-elevation illustration; used only to compare proportions"
+    }
+  ],
+  "notes": "The in-game mesh is authored procedurally from visual proportions. It is not a manufacturer CAD asset or a verified exact replica. Ordinary CR400AF third-party 3D assets were not used as AF-Z models."
+}

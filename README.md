@@ -324,3 +324,7 @@ npm run test:localization checks foreign-language menus, translated in-game text
 ### 1.11.11
 
 取消鼻端平面封板的方块感，改为连续外鼓曲面并随整流罩开合。AF-Z 鼻端截面柔化，保留侧面肩线与中段斜面，避免将整个车头磨成圆球。
+
+### 1.11.12
+
+按已核对的 CR400AF-Z-2252 实拍与中车四方资料单独调整 AF-Z：车体和配套车厢宽度、宽钝鼻端、前窗轮廓、前脸灯组与红黄飘带。参考来源记录于 resources/afz-reference.json；参考照片不加入游戏发布资产。模型按照片比例制作，尚非厂家 CAD 精确复刻。
