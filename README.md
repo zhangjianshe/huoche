@@ -328,3 +328,7 @@ npm run test:localization checks foreign-language menus, translated in-game text
 ### 1.11.12
 
 按已核对的 CR400AF-Z-2252 实拍与中车四方资料单独调整 AF-Z：车体和配套车厢宽度、宽钝鼻端、前窗轮廓、前脸灯组与红黄飘带。参考来源记录于 resources/afz-reference.json；参考照片不加入游戏发布资产。模型按照片比例制作，尚非厂家 CAD 精确复刻。
+
+### 1.11.13
+
+AF-Z 鼻部增加实际几何的上肩内收、下颊凹面和下颌弧面，保持中央鼻梁及连续过渡；前窗随该车型曲面贴合。车钩舱测试增加真实网格凹面深度和前窗贴合间距检查。该版本仍是根据实拍比例制作的自建模型，不代表精确复刻。
