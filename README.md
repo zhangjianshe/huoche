@@ -304,3 +304,7 @@ npm run test:localization checks foreign-language menus, translated in-game text
 `mapway.cn` 需要处于对应 Cloudflare 账户管理之下。`wrangler.jsonc` 使用 [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) 绑定 `huoche.mapway.cn`。GitHub Actions 会在部署后核对线上 version.json 的版本及内容哈希。配置 Secrets 后可在 Actions 重新运行工作流。
 
 本地构建：`npm run build:worker`。输出 `dist/worker`。依赖由 package-lock.json 锁定。`npm run test:update` 检查车轮、地面站、跨海连续性、调度语言、界面刷新和按键绑定。
+
+### 1.11.7
+
+修复重复点击取消关门等待；旅客通过门口后即可关门。动车客室改为单扇塞拉门，门板同步车身条带。补充 AF-C、380B、2H 车型选项并同步车厢涂装。连挂后回到头车跟随视角，扩大整列缩放范围；连续插值优化鼻尖收口。新增车型沿用相近车型基础轮廓，不代表精确复刻。
