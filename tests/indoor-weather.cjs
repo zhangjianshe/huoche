@@ -9,6 +9,10 @@ const {pathToFileURL}=require('node:url');
     const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],results=[],audio={};
     page.on('pageerror',error=>errors.push(String(error.stack||error)));
     await page.addInitScript(()=>{
+      // Use the game's saved low-quality settings so software-rendered CI frames
+      // keep all scene geometry and weather effects without expensive shadows.
+      localStorage.setItem('railwaySettingsV1',JSON.stringify({language:'zh',resolution:0,model:0,
+        trees:0,sky:0,brightness:1,volume:.75,shadows:0,distance:0,adaptive:true}));
       // Observe actual GPU uploads without replacing the game's rendering functions.
       const names=new WeakMap();
       window.__weatherUniforms={wet:null,snow:null,season:null,frames:0};
@@ -36,7 +40,11 @@ const {pathToFileURL}=require('node:url');
     await page.goto(pathToFileURL(path.resolve(__dirname,'../public/index.html')).href);
     await page.waitForFunction(()=>typeof START_MENU!=='undefined'&&START_MENU.baseline&&TRAIN.cars.length&&ENV.ctx&&$('loading').style.display==='none');
     // A real user gesture exercises the game's existing AudioContext unlock path.
-    await page.locator('#railwayMenuPanel h1').click();
+    const title=page.locator('#railwayMenuPanel h1');
+    await title.waitFor({state:'visible'});
+    const titleBox=await title.boundingBox();
+    assert(titleBox&&titleBox.width>0&&titleBox.height>0,'The menu title is visible for the audio-unlock click');
+    await page.mouse.click(titleBox.x+titleBox.width/2,titleBox.y+titleBox.height/2);
     await page.waitForFunction(()=>SND.ready&&SND.ctx.state==='running'&&ENV.rainGain);
     audio.unlocked=await page.evaluate(()=>({state:SND.ctx.state,muted:SND.muted,
       realContext:SND.ctx instanceof AudioContext,realGain:ENV.rainGain instanceof GainNode,
