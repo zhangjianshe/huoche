@@ -20,9 +20,14 @@ const fs=require('node:fs');
     await page.evaluate(()=>{
       leaveStartMenu();document.querySelector('#factoryIntro')?.remove();FACTORY_INTRO.active=false;
       setCreative(true);depotGo();STATE.speed=0;STATE.throttle=0;
-      DEPARTURE.active=true;DEPARTURE.phase='tow';DEPARTURE.start=performance.now();
+      DEPARTURE.active=true;DEPARTURE.phase='tow';DEPARTURE.station=routeStation(0);DEPARTURE.start=performance.now();
       document.body.classList.add('departing');$('departureScreen').hidden=true;
       window.noseView='threequarter';
+      // Photograph completed real frames. Continuous software WebGL drawing
+      // can otherwise starve Chromium's screenshot compositor for minutes.
+      window.nosePhoto={paused:false,frames:0};
+      const liveFrame=frame;
+      frame=function(ts){if(window.nosePhoto.paused){requestAnimationFrame(frame);return;}DEPARTURE.start=performance.now();liveFrame(ts);window.nosePhoto.frames++;};
       updateCamera=function(){
         const car=TRAIN.cars[0],z=STATE.trainZ-TRAIN.totalLen/2+car.z,target=[0,2.5,z+6],view=window.noseView;
         const camera=view==='side'?[25,3.4,z+5]:view==='front'?[0,2.8,z+30]:[12,3.4,z+23];
@@ -34,7 +39,7 @@ const fs=require('node:fs');
     const output=path.resolve(__dirname,'../archive/verification');fs.mkdirSync(output,{recursive:true});
     for(const style of styles){
       console.log('Checking nose geometry: '+style);
-      await page.evaluate(style=>{DEPARTURE.start=performance.now();setNoseStyle(style);},style);
+      await page.evaluate(style=>{window.nosePhoto.paused=false;DEPARTURE.start=performance.now();setNoseStyle(style);},style);
       const result=await page.evaluate(style=>{
         const vehicle=curVeh(),built=buildVehicle(vehicle),model=CLOSED_NOSE[style],front=built.len/2,join=front-Math.min(model.length,built.len*.45);
         const profile=Array.from({length:201},(_,i)=>aeroProfile(i/200,style));
@@ -73,9 +78,13 @@ const fs=require('node:fs');
       results.push({style,roundWidthRatio:result.roundWidthRatio,poleNormalZ:result.poleNormalZ,roofNormalY:result.roofNormalY});
       for(const view of ['side','threequarter','front']){
         console.log('Rendering nose view: '+style+' / '+view);
-        await page.evaluate(view=>{DEPARTURE.start=performance.now();window.noseView=view;},view);
-        await page.waitForTimeout(140);
+        const photoFrame=await page.evaluate(view=>{
+          window.nosePhoto.paused=false;DEPARTURE.start=performance.now();window.noseView=view;
+          const before=window.nosePhoto.frames;
+          return new Promise(resolve=>{const wait=()=>{if(window.nosePhoto.frames<before+2){requestAnimationFrame(wait);return;}R.gl.finish();window.nosePhoto.paused=true;resolve(window.nosePhoto.frames);};requestAnimationFrame(wait);});
+        },view);
         await page.screenshot({timeout:120000,path:path.join(output,style+'-closed-'+view+'.png')});
+        assert.equal(await page.evaluate(()=>window.nosePhoto.frames),photoFrame,'The screenshot must photograph a completed stable game frame');
         console.log('Rendered nose view: '+style+' / '+view);
       }
     }
