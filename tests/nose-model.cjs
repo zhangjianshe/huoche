@@ -9,6 +9,12 @@ const fs=require('node:fs');
   try{
     const page=await browser.newPage({viewport:{width:1200,height:800}}),errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
+    await page.addInitScript(()=>{
+      // Keep the normal vehicle mesh detail while bounding background, pixel
+      // and shadow work for the software renderer used by GitHub runners.
+      localStorage.setItem('railwaySettingsV1',JSON.stringify({language:'zh',resolution:0,model:1,
+        trees:0,sky:0,brightness:1,volume:.75,shadows:0,distance:0,adaptive:false}));
+    });
     await page.goto(pathToFileURL(path.resolve(__dirname,'../public/index.html')).href);
     await page.waitForFunction(()=>START_MENU.baseline&&TRAIN.cars.length>=5);
     await page.evaluate(()=>{
@@ -27,6 +33,7 @@ const fs=require('node:fs');
     const profiles=[],results=[];
     const output=path.resolve(__dirname,'../archive/verification');fs.mkdirSync(output,{recursive:true});
     for(const style of styles){
+      console.log('Checking nose geometry: '+style);
       await page.evaluate(style=>{DEPARTURE.start=performance.now();setNoseStyle(style);},style);
       const result=await page.evaluate(style=>{
         const vehicle=curVeh(),built=buildVehicle(vehicle),model=CLOSED_NOSE[style],front=built.len/2,join=front-Math.min(model.length,built.len*.45);
@@ -65,9 +72,11 @@ const fs=require('node:fs');
       profiles.push(result.profile[100]);
       results.push({style,roundWidthRatio:result.roundWidthRatio,poleNormalZ:result.poleNormalZ,roofNormalY:result.roofNormalY});
       for(const view of ['side','threequarter','front']){
+        console.log('Rendering nose view: '+style+' / '+view);
         await page.evaluate(view=>{DEPARTURE.start=performance.now();window.noseView=view;},view);
         await page.waitForTimeout(140);
-        await page.screenshot({timeout:60000,path:path.join(output,style+'-closed-'+view+'.png')});
+        await page.screenshot({timeout:120000,path:path.join(output,style+'-closed-'+view+'.png')});
+        console.log('Rendered nose view: '+style+' / '+view);
       }
     }
     assert.equal(new Set(profiles.map(JSON.stringify)).size,styles.length,'the six head families must retain distinct profiles');
