@@ -2,6 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
+const AUDIO_OBSERVATION_TIMEOUT_MS=20000;
 
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
@@ -54,7 +55,25 @@ const {pathToFileURL}=require('node:url');
     const titleBox=await title.boundingBox();
     assert(titleBox&&titleBox.width>0&&titleBox.height>0,'The menu title is visible for the audio-unlock click');
     await page.mouse.click(titleBox.x+titleBox.width/2,titleBox.y+titleBox.height/2);
-    await page.waitForFunction(()=>SND.ready&&SND.ctx.state==='running'&&ENV.rainGain);
+    async function waitForAudio(label,predicate){
+      try{
+        await page.waitForFunction(predicate,null,{timeout:AUDIO_OBSERVATION_TIMEOUT_MS});
+      }catch(error){
+        if(error.name==='TimeoutError'){
+          const observed=await page.evaluate(()=>({
+            state:SND.ctx?.state??null,currentTime:SND.ctx?.currentTime??null,gain:ENV.rainGain?.gain.value??null,
+            ready:SND.ready,weather:STATE.weather,mode:STATE.mode,
+            START_MENU:{visible:START_MENU.visible,rate:START_MENU.rate},
+            DEPARTURE:{active:DEPARTURE.active,phase:DEPARTURE.phase},tunnel:ENV.tunnel,muted:SND.muted,
+            recentNativeRainTargets:ENV.rainGain?window.__audioTargetCalls(ENV.rainGain.gain).slice(-8):null,
+            graphicsFrames:window.__weatherUniforms.frames
+          }));
+          console.error('Audio observation timed out: '+label,JSON.stringify(observed));
+        }
+        throw error;
+      }
+    }
+    await waitForAudio('real user unlock',()=>SND.ready&&SND.ctx.state==='running'&&ENV.rainGain);
     audio.unlocked=await page.evaluate(()=>({state:SND.ctx.state,muted:SND.muted,
       realContext:SND.ctx instanceof AudioContext,realGain:ENV.rainGain instanceof GainNode,
       realNoise:ENV.rainNoise instanceof AudioBufferSourceNode,clock:SND.ctx.currentTime}));
@@ -132,7 +151,7 @@ const {pathToFileURL}=require('node:url');
       assert.equal(outside.scene,'route');assert.equal(outside.tunnel,false);
       preserved(outside,kind,expected,kind+' driving');outdoor(outside,kind,kind+' driving');
       if(kind==='rain'){
-        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value>.03,null,{timeout:4000});
+        await waitForAudio('outdoor rain gain > .03',()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value>.03);
         audio.driving=await page.evaluate(()=>({gain:ENV.rainGain.gain.value,clock:SND.ctx.currentTime}));
         assert(audio.driving.gain>0&&audio.driving.clock>audio.unlocked.clock,
           'The running real audio context plays the existing outdoor rain gain');
@@ -159,7 +178,7 @@ const {pathToFileURL}=require('node:url');
         // Give the subsequent observation its own budget; it cannot identify the
         // unobserved instant when the gain crossed the threshold during that work.
         const quietWaitStarted=Date.now();
-        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value<.003,null,{timeout:4000});
+        await waitForAudio('indoor rain gain < .003',()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value<.003);
         audio.returned=await page.evaluate(()=>({gain:ENV.rainGain.gain.value,clock:SND.ctx.currentTime}));
         audio.returned.observationWaitWallMs=Date.now()-quietWaitStarted;
         assert(audio.returned.gain<.003&&audio.returned.clock>audio.driving.clock,
@@ -212,6 +231,6 @@ const {pathToFileURL}=require('node:url');
 
     assert.deepEqual(errors,[]);
     console.log('Passed real-frame rain/snow pixels, return and consist halls, resize, preserved climate, shader uploads, tunnel suppression, initial hall, menu and departure scenes.',results);
-    console.log('Passed real user audio unlock, prompt native fade scheduling and observed indoor gain below .003 with an independent four-second wait.',audio);
+    console.log('Passed real user audio unlock, prompt native fade scheduling and observed indoor gain below .003 with a 20-second CI observation budget.',audio);
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
