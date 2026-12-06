@@ -57,8 +57,8 @@ jobs:
             suites: test:indoor-weather test:fairing-tip
           - group: 拼装与客运操作
             suites: test:adaptive-climate test:doors-pantographs test:preset-coupling test:station-passengers test:service-driving test:consist-speech test:update
-          - group: 线路与地图
-            suites: test:terrain test:station-camera test:operations-map test:services test:ordinary-map test:stock-career
+          - group: 线路地图与车型
+            suites: test:terrain test:station-camera test:operations-map test:services test:ordinary-map test:stock-career test:noses
           - group: 语言与列车安全
             suites: test:localization test:languages test:editor test:emu test:sea-nose test:atp-traffic test:mainline test:couplers
     steps:
