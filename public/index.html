@@ -4846,6 +4846,7 @@ function updateHUD(){
    SECTION: ui-tabs  顶部标签与全局按钮
    ===================================================================== */
 function switchTab(t){
+  if((t==='parts'||t==='consist')&&!START_MENU.visible&&!DEPARTURE.active)quietWorkshopWeather();
   TRAIN.dirty=true;
   STATE.tab=t;
   sndClick();
@@ -4974,6 +4975,7 @@ function goDrive(){
     '小绿人已经系好安全带，你也该系了。']),'good');
 }
 function exitDrive(){
+  quietWorkshopWeather();
   STATE.throttle=0;STATE.brake=0;STATE.trainZ=0;DEBRIS.length=0;
   TRAIN.dirty=true;
   CAM.mode='orbit';fitView();
@@ -5793,6 +5795,7 @@ function updateEnvironment(dt){
     const speed=Math.abs(STATE.speed);if(STATE.mode==='drive'&&speed>1&&STATE.dist-ENV.lastJoint>18){ENV.lastJoint=STATE.dist;noiseBurst(0.07,ENV.tunnel?230:140,Math.min(0.08,speed*0.004),'bandpass');}
   }
 }
+function quietWorkshopWeather(){if(ENV.ctx)ENV.ctx.clearRect(0,0,ENV.canvas.width,ENV.canvas.height);if(SND.ctx&&ENV.rainGain)ENV.rainGain.gain.setTargetAtTime(0,SND.ctx.currentTime,.5);}
 function isWorkshopInterior(){return !START_MENU.visible&&STATE.mode!=='drive'&&!DEPARTURE.active;}
 function drawPrecipitation(dt){
   if(!ENV.ctx)return;const cv=ENV.canvas,ctx=ENV.ctx;
@@ -6590,7 +6593,7 @@ const depotDraw=drawWorld;
 drawWorld=function(){if(DEPARTURE.active&&['tow','fadeout'].includes(DEPARTURE.phase)){if(!PASSING.mesh)PASSING.mesh=passingScene();R.draw(PASSING.mesh,M4.ident());if(DEPARTURE.tug)R.draw(DEPARTURE.tug,M4.trans(0,0,STATE.trainZ+TRAIN.totalLen/2+12));return;}depotDraw();if(STATE.mode!=='drive'&&DEPOT.mesh)R.draw(DEPOT.mesh,M4.ident());};
 const depotUI=initEnvironmentUI;initEnvironmentUI=function(){depotUI();initDepot();const css=document.createElement('style');css.textContent='#departureScreen{position:absolute;inset:0;background:#02050b;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#d6e5ef}#departureScreen[hidden]{display:none}#departureScreen h2{font-size:20px;font-weight:500}#departureScreen progress{width:min(420px,75%);height:12px;accent-color:#df9838}#departureScreen.tow{background:transparent;justify-content:flex-end;padding-bottom:110px;pointer-events:none}#departureScreen{transition:background-color 1.2s ease}#departureScreen.tow.fading{background:#02050b}#departureScreen.tow progress{display:none}#departureScreen.tow h2{display:none}#departureScreen.tow h2{background:#151f2bdf;padding:10px 18px;font-size:14px}.departing .dispatchStrip,.departing #hudTL,.departing #routeInfo{visibility:hidden}.departing #modeTabs{pointer-events:none}.departing #toastWrap{display:none}.workshopLabel{position:absolute;top:12px;left:185px;z-index:15;padding:8px;background:#132132db;color:#b7ccd9;font-size:12px}.driving-clean .workshopLabel{display:none}';document.head.appendChild(css);const screen=document.createElement('div');screen.id='departureScreen';screen.hidden=true;screen.innerHTML='<h2>正在加载</h2><progress max="100" value="0"></progress>';$('viewport').appendChild(screen);const label=document.createElement('div');label.className='workshopLabel';label.textContent='国铁试验中心 · 车辆整备实验室';$('viewport').appendChild(label);};
 // A loaded version keeps running until the player chooses to save and restart.
-const GAME_RELEASE='1.11.14',GAME_UPDATES={available:null,prompted:null,checking:false};
+const GAME_RELEASE='1.11.15',GAME_UPDATES={available:null,prompted:null,checking:false};
 function isNewerRelease(candidate,current=GAME_RELEASE){const a=candidate.split('.').map(Number),b=current.split('.').map(Number);for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];return false;}
 async function checkGameUpdate(manual=false){if(GAME_UPDATES.checking)return;GAME_UPDATES.checking=true;const checkingButton=$('gameUpdateButton');if(checkingButton){checkingButton.disabled=true;checkingButton.textContent=localize('正在加载')+'…';}try{if(location.protocol==='file:'){if(manual)toast('本地文件版请重新打开游戏文件；网页版本支持在线更新。');return;}let response=await fetch(new URL(window.HUOCHE_DESKTOP&&manual?'/desktop/check-update':'version.json',location.href),{cache:'no-store'});if(response.status===404&&window.HUOCHE_DESKTOP)response=await fetch(new URL('version.json',location.href),{cache:'no-store'});if(!response.ok)throw Error('无法连接更新服务，请稍后重试。');const latest=await response.json();if(typeof latest.version!=='string'||!/^\d+\.\d+\.\d+$/.test(latest.version))throw Error('版本信息无效');if(!isNewerRelease(latest.version)){if(manual)toast('已是最新版本 '+GAME_RELEASE);return;}GAME_UPDATES.available=latest;$('gameUpdateButton').textContent='更新 '+latest.version;if(manual||GAME_UPDATES.prompted!==latest.version){GAME_UPDATES.prompted=latest.version;const dialog=$('gameUpdateDialog');dialog.querySelector('p').textContent='发现版本 '+latest.version+'。更新后将重启游戏并恢复车辆存档，是否更新？选择稍后可继续运行当前版本。';if(!dialog.open)dialog.showModal();}}catch(e){if(manual)toast(e.message,'warn');}finally{GAME_UPDATES.checking=false;if(checkingButton){checkingButton.disabled=false;checkingButton.textContent=GAME_UPDATES.available?localize('更新')+' '+GAME_UPDATES.available.version:localize('检查更新');}}}
 async function applyGameUpdate(){if(!GAME_UPDATES.available)return;const button=$('confirmGameUpdate');button.disabled=true;button.textContent='正在保存…';try{if(saveGame()===false)throw Error('存档保存失败');if(!localStorage.getItem('kerbalRailwaySave'))throw Error('存档保存失败');sessionStorage.setItem('railwayResumeAfterUpdate','1');if(window.HUOCHE_DESKTOP){const response=await fetch('/desktop/apply-update',{method:'POST',headers:{'X-Huoche-Desktop':'1'},body:JSON.stringify({version:GAME_UPDATES.available.version})});if(!response.ok)throw Error('下载更新失败，当前版本已保留');}const url=new URL(location.href);url.searchParams.set('release',GAME_UPDATES.available.version);await prepareNativeExit();location.replace(url.href);}catch(e){button.disabled=false;button.textContent='更新并重启';toast('更新已取消：'+e.message,'bad');}}

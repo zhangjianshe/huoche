@@ -13,6 +13,15 @@ const {pathToFileURL}=require('node:url');
       // keep all scene geometry and weather effects without expensive shadows.
       localStorage.setItem('railwaySettingsV1',JSON.stringify({language:'zh',resolution:0,model:0,
         trees:0,sky:0,brightness:1,volume:.75,shadows:0,distance:0,adaptive:true}));
+      // Observe native automation scheduling; preserve every argument and result.
+      const audioTargets=new WeakMap(),setTarget=AudioParam.prototype.setTargetAtTime;
+      window.__audioTargetCalls=param=>audioTargets.get(param)||[];
+      AudioParam.prototype.setTargetAtTime=function(target,startTime,timeConstant){
+        const result=setTarget.call(this,target,startTime,timeConstant);
+        if(!audioTargets.has(this))audioTargets.set(this,[]);
+        audioTargets.get(this).push({target,startTime,timeConstant});
+        return result;
+      };
       // Observe actual GPU uploads without replacing the game's rendering functions.
       const names=new WeakMap();
       window.__weatherUniforms={wet:null,snow:null,season:null,frames:0};
@@ -130,16 +139,31 @@ const {pathToFileURL}=require('node:url');
       }
 
       // Use the same return operation as the game's return-to-workshop controls.
-      const returnStarted=Date.now();
-      await page.evaluate(()=>exitDrive());
+      const returnRoundTripStarted=Date.now();
+      const returnObservation=await page.evaluate(()=>{
+        const calls=window.__audioTargetCalls(ENV.rainGain.gain),before=calls.length,uiWallStart=performance.now();
+        const returnAudioClock=SND.ctx.currentTime;
+        exitDrive();
+        return {returnAudioClock,uiWallMs:performance.now()-uiWallStart,
+          firstZeroTarget:window.__audioTargetCalls(ENV.rainGain.gain).slice(before).find(call=>call.target===0)};
+      });
       if(kind==='rain'){
-        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value<.003,null,
-          {timeout:Math.max(1,4000-(Date.now()-returnStarted))});
+        audio.scheduling={...returnObservation,uiAndCDPWallMs:Date.now()-returnRoundTripStarted};
+        const first=returnObservation.firstZeroTarget;
+        assert(first,'Returning to the hall schedules a native zero rain target synchronously');
+        audio.scheduling.audioScheduleDelay=first.startTime-returnObservation.returnAudioClock;
+        assert(audio.scheduling.audioScheduleDelay>=0&&audio.scheduling.audioScheduleDelay<.1,
+          'The native zero rain target is scheduled within .1 audio seconds of the return call');
+        assert(first.timeConstant<=.5,'The native rain fade time constant is at most .5 seconds');
+        // UI rebuilding can block JavaScript while native audio automation proceeds.
+        // Give the subsequent observation its own budget; it cannot identify the
+        // unobserved instant when the gain crossed the threshold during that work.
+        const quietWaitStarted=Date.now();
+        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value<.003,null,{timeout:4000});
         audio.returned=await page.evaluate(()=>({gain:ENV.rainGain.gain.value,clock:SND.ctx.currentTime}));
-        audio.returned.elapsedMs=Date.now()-returnStarted;
+        audio.returned.observationWaitWallMs=Date.now()-quietWaitStarted;
         assert(audio.returned.gain<.003&&audio.returned.clock>audio.driving.clock,
           'The real indoor rain gain fades below .003 after returning to the hall');
-        assert(audio.returned.elapsedMs<4000,'Indoor rain becomes quiet within four seconds');
       }
       const returned=await snapshot(kind+' returned hall');
       indoor(returned,kind+' returned hall');preserved(returned,kind,expected,kind+' returned hall');
@@ -188,6 +212,6 @@ const {pathToFileURL}=require('node:url');
 
     assert.deepEqual(errors,[]);
     console.log('Passed real-frame rain/snow pixels, return and consist halls, resize, preserved climate, shader uploads, tunnel suppression, initial hall, menu and departure scenes.',results);
-    console.log('Passed real user audio unlock, outdoor rain and indoor fade within four seconds.',audio);
+    console.log('Passed real user audio unlock, prompt native fade scheduling and observed indoor gain below .003 with an independent four-second wait.',audio);
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

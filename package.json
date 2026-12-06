@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "1.11.14",
+  "version": "1.11.15",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
