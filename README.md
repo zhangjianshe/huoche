@@ -305,6 +305,8 @@ npm run test:localization checks foreign-language menus, translated in-game text
 
 本地构建：`npm run build:worker`。输出 `dist/worker`。依赖由 package-lock.json 锁定。`npm run test:update` 检查车轮、地面站、跨海连续性、调度语言、界面刷新和按键绑定。
 
+浏览器回归分为四组并行运行，保留全部检查；每组有独立的 30 分钟限时。只有发布产物校验和所有回归组均成功，才能部署同一提交的产物，避免新增真实天气测试挤占整套顺序检查的总限时。
+
 ### 1.11.7
 
 修复重复点击取消关门等待；旅客通过门口后即可关门。动车客室改为单扇塞拉门，门板同步车身条带。补充 AF-C、380B、2H 车型选项并同步车厢涂装。连挂后回到头车跟随视角，扩大整列缩放范围；连续插值优化鼻尖收口。新增车型沿用相近车型基础轮廓，不代表精确复刻。

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    name: 检查并生成发布产物
+    name: 校验并生成发布产物
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,54 +32,6 @@ jobs:
         run: npm ci
       - name: 校验游戏与版本哈希
         run: npm run check
-      - name: 安装测试浏览器
-        run: npx playwright install --with-deps chromium
-      - name: 检查大厅雨雪隔离与室外恢复
-        run: node scripts/ci-test.mjs test:indoor-weather
-      - name: 检查整流罩圆润前缘与开合
-        run: node scripts/ci-test.mjs test:fairing-tip
-      - name: 检查回退拼装、手机自适应和季节过渡
-        run: node scripts/ci-test.mjs test:adaptive-climate
-      - name: 检查车门即时切换、整列升弓和分相故障
-        run: node scripts/ci-test.mjs test:doors-pantographs
-      - name: 检查预设连挂过场和倍速控件
-        run: node scripts/ci-test.mjs test:preset-coupling
-      - name: 检查旅客上下车、配套涂装和时刻表
-        run: node scripts/ci-test.mjs test:station-passengers
-      - name: 检查客货运车门、镜头和自动控速
-        run: node scripts/ci-test.mjs test:service-driving
-      - name: 检查车厢连续添加和柔和语音
-        run: node scripts/ci-test.mjs test:consist-speech
-      - name: 检查海面、地面小站、轮组和按键
-        run: node scripts/ci-test.mjs test:update
-      - name: 检查平原地形不会埋住轨道和车辆
-        run: node scripts/ci-test.mjs test:terrain
-      - name: 检查初始站建筑不会挡住外部镜头
-        run: node scripts/ci-test.mjs test:station-camera
-      - name: 检查进路防瞬移、连挂舱与实时地图
-        run: node scripts/ci-test.mjs test:operations-map
-      - name: 检查隧道、海岸、普速线和检测列车
-        run: node scripts/ci-test.mjs test:services
-      - name: 检查普速编组、站房落地、分离桥面与地图交互
-        run: node scripts/ci-test.mjs test:ordinary-map
-      - name: 检查独立机车动力、货车模型和生涯任务科技
-        run: node scripts/ci-test.mjs test:stock-career
-      - name: 检查多语言和画质设置
-        run: node scripts/ci-test.mjs test:localization
-      - name: 检查五十种语言的完整覆盖与界面稳定性
-        run: node scripts/ci-test.mjs test:languages
-      - name: 检查从零拼装与二十个保存槽
-        run: node scripts/ci-test.mjs test:editor
-      - name: 检查高铁整流罩与装配零件保留
-        run: node scripts/ci-test.mjs test:emu
-      - name: 检查海面场景与低速连挂机构
-        run: node scripts/ci-test.mjs test:sea-nose
-      - name: 检查 ATP 关闭、后车防护与跨海车辆显示
-        run: node scripts/ci-test.mjs test:atp-traffic
-      - name: 检查常规模式高速巡航与 AI 碰撞责任
-        run: node scripts/ci-test.mjs test:mainline
-      - name: 检查各车型车钩舱体和默认状态
-        run: node scripts/ci-test.mjs test:couplers
       - name: 打包 Cloudflare Worker 产物
         run: npm run build:worker
       - name: 检查 Worker 发布配置
@@ -93,9 +45,52 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  regression:
+    name: 回归检查 · ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: 室内天气与整流罩
+            suites: test:indoor-weather test:fairing-tip
+          - group: 拼装与客运操作
+            suites: test:adaptive-climate test:doors-pantographs test:preset-coupling test:station-passengers test:service-driving test:consist-speech test:update
+          - group: 线路与地图
+            suites: test:terrain test:station-camera test:operations-map test:services test:ordinary-map test:stock-career
+          - group: 语言与列车安全
+            suites: test:localization test:languages test:editor test:emu test:sea-nose test:atp-traffic test:mainline test:couplers
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 设置 Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: 安装锁定依赖
+        run: npm ci
+      - name: 校验游戏与版本哈希
+        run: npm run check
+      - name: 安装测试浏览器
+        run: npx playwright install --with-deps chromium
+      - name: 运行本组全部回归
+        shell: bash
+        env:
+          TEST_SUITES: ${{ matrix.suites }}
+        run: |
+          for suite in $TEST_SUITES; do
+            echo "::group::${suite}"
+            node scripts/ci-test.mjs "$suite"
+            echo "::endgroup::"
+          done
+
   deploy:
     name: 发布到 huoche.mapway.cn
-    needs: build
+    needs: [build, regression]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
