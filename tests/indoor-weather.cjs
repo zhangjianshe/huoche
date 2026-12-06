@@ -1,0 +1,185 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],results=[],audio={};
+    page.on('pageerror',error=>errors.push(String(error.stack||error)));
+    await page.addInitScript(()=>{
+      // Observe actual GPU uploads without replacing the game's rendering functions.
+      const names=new WeakMap();
+      window.__weatherUniforms={wet:null,snow:null,season:null,frames:0};
+      for(const Type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+        if(!Type)continue;
+        const proto=Type.prototype,get=proto.getUniformLocation,scalar=proto.uniform1f,vector=proto.uniform3fv;
+        proto.getUniformLocation=function(program,name){
+          const location=get.call(this,program,name);
+          if(location)names.set(location,name);
+          return location;
+        };
+        proto.uniform1f=function(location,value){
+          const result=scalar.call(this,location,value),name=location&&names.get(location);
+          if(name==='uWet'){window.__weatherUniforms.wet=value;window.__weatherUniforms.frames++;}
+          if(name==='uSnow')window.__weatherUniforms.snow=value;
+          return result;
+        };
+        proto.uniform3fv=function(location,values,...rest){
+          const result=vector.call(this,location,values,...rest);
+          if(location&&names.get(location)==='uSeason')window.__weatherUniforms.season=Array.from(values).slice(rest[0]||0,(rest[0]||0)+3);
+          return result;
+        };
+      }
+    });
+    await page.goto(pathToFileURL(path.resolve(__dirname,'../public/index.html')).href);
+    await page.waitForFunction(()=>typeof START_MENU!=='undefined'&&START_MENU.baseline&&TRAIN.cars.length&&ENV.ctx&&$('loading').style.display==='none');
+    // A real user gesture exercises the game's existing AudioContext unlock path.
+    await page.locator('#railwayMenuPanel h1').click();
+    await page.waitForFunction(()=>SND.ready&&SND.ctx.state==='running'&&ENV.rainGain);
+    audio.unlocked=await page.evaluate(()=>({state:SND.ctx.state,muted:SND.muted,
+      realContext:SND.ctx instanceof AudioContext,realGain:ENV.rainGain instanceof GainNode,
+      realNoise:ENV.rainNoise instanceof AudioBufferSourceNode,clock:SND.ctx.currentTime}));
+    assert(audio.unlocked.realContext&&audio.unlocked.realGain&&audio.unlocked.realNoise&&!audio.unlocked.muted,
+      'A real click unlocks the existing audio context and precipitation graph');
+
+    async function snapshot(label){
+      const before=await page.evaluate(()=>window.__weatherUniforms.frames);
+      await page.waitForFunction(before=>window.__weatherUniforms.frames>=before+2,before);
+      const value=await page.evaluate(()=>{
+        const pixels=ENV.ctx.getImageData(0,0,ENV.canvas.width,ENV.canvas.height).data;
+        let alphaPixels=0;
+        for(let i=3;i<pixels.length;i+=4)if(pixels[i])alphaPixels++;
+        return {mode:STATE.mode,tab:STATE.tab,scene:WORKSHOP.mode,menu:START_MENU.visible,departure:DEPARTURE.active,
+          weather:STATE.weather,tunnel:ENV.tunnel,wet:CLIMATE.wet,snow:CLIMATE.snow,cover:CLIMATE.cover,
+          alphaPixels,uniforms:{...window.__weatherUniforms},gl:R.gl.getError(),hall:!!WORKSHOP.mesh};
+      });
+      assert.equal(value.gl,0,label+': WebGL remains valid');
+      assert(value.uniforms.frames>before,label+': a complete real frame uploaded climate uniforms');
+      results.push({label,weather:value.weather,alphaPixels:value.alphaPixels,wet:value.uniforms.wet,snow:value.uniforms.snow,cover:value.uniforms.season?.[2]});
+      return value;
+    }
+
+    async function weather(kind){
+      return page.evaluate(kind=>{
+        leaveStartMenu();DEPARTURE.active=false;FACTORY_INTRO.active=false;$('factoryIntro')?.remove();
+        STATE.creative=true;STATE.lineKind='highspeed';STATE.speed=0;STATE.throttle=0;STATE.brake=1;STATE.trainZ=0;
+        SERVICE_DRIVE.ato=false;OPER.moving=[];OPER.traffic=[];ENV.previewZ=null;
+        STATE.seasonOrigin=kind==='snow'?3:1;STATE.seasonClock=1800;
+        const expected=kind==='snow'?'大雪':'大雨';
+        let found=false;
+        // The real environment chooses weather each frame from these saved inputs.
+        for(let run=0;run<100;run++){
+          STATE.runs=run;
+          if(seasonalWeather(seasonState().month,Math.floor(STATE.seasonClock/240)).weather===expected){found=true;break;}
+        }
+        if(!found)throw Error('No seasonal fixture for '+expected);
+        // Begin with an already established storm, as when returning from driving.
+        CLIMATE.wet=kind==='rain'?.85:0;CLIMATE.snow=kind==='snow'?.85:0;
+        return expected;
+      },kind);
+    }
+
+    function preserved(value,kind,expected,label){
+      assert.equal(value.weather,expected,label+': the outdoor weather is preserved');
+      assert(value[kind==='rain'?'wet':'snow']>.8,label+': accumulated climate is preserved');
+      if(kind==='snow')assert(value.cover>.1,label+': winter cover remains stored');
+    }
+    function indoor(value,label){
+      assert.equal(value.mode,'build',label+': build mode');
+      assert.equal(value.scene,'interior',label+': the enclosed hall is really rendered');
+      assert(value.hall&&!value.menu&&!value.departure,label+': an ordinary hall scene');
+      assert.equal(value.alphaPixels,0,label+': precipitation canvas is fully cleared');
+      assert.equal(value.uniforms.wet,0,label+': hall surfaces are dry');
+      assert.equal(value.uniforms.snow,0,label+': hall surfaces have no weather snow');
+      assert.equal(value.uniforms.season?.[2],0,label+': hall surfaces have no seasonal snow');
+    }
+    function outdoor(value,kind,label){
+      assert(value.alphaPixels>0,label+': real rain/snow pixels are rendered');
+      const field=kind==='rain'?'wet':'snow';
+      assert(Math.abs(value.uniforms[field]-value[field])<1e-6,label+': outdoor climate reaches the shader');
+      assert(Math.abs(value.uniforms.season[2]-value.cover)<.001,label+': outdoor winter cover reaches the shader');
+    }
+
+    // Winter is deliberately established before the first visible assembly-hall frame.
+    const initialWeather=await weather('snow');
+    await page.evaluate(()=>switchTab('parts'));
+    const initial=await snapshot('initial hall');
+    indoor(initial,'initial hall');preserved(initial,'snow',initialWeather,'initial hall');
+
+    for(const kind of ['rain','snow']){
+      const expected=await weather(kind);
+      await page.evaluate(()=>switchTab('drive'));
+      const outside=await snapshot(kind+' driving');
+      assert.equal(outside.scene,'route');assert.equal(outside.tunnel,false);
+      preserved(outside,kind,expected,kind+' driving');outdoor(outside,kind,kind+' driving');
+      if(kind==='rain'){
+        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value>.03,null,{timeout:4000});
+        audio.driving=await page.evaluate(()=>({gain:ENV.rainGain.gain.value,clock:SND.ctx.currentTime}));
+        assert(audio.driving.gain>0&&audio.driving.clock>audio.unlocked.clock,
+          'The running real audio context plays the existing outdoor rain gain');
+      }
+
+      // Use the same return operation as the game's return-to-workshop controls.
+      const returnStarted=Date.now();
+      await page.evaluate(()=>exitDrive());
+      if(kind==='rain'){
+        await page.waitForFunction(()=>SND.ctx.state==='running'&&ENV.rainGain.gain.value<.003,null,
+          {timeout:Math.max(1,4000-(Date.now()-returnStarted))});
+        audio.returned=await page.evaluate(()=>({gain:ENV.rainGain.gain.value,clock:SND.ctx.currentTime}));
+        audio.returned.elapsedMs=Date.now()-returnStarted;
+        assert(audio.returned.gain<.003&&audio.returned.clock>audio.driving.clock,
+          'The real indoor rain gain fades below .003 after returning to the hall');
+        assert(audio.returned.elapsedMs<4000,'Indoor rain becomes quiet within four seconds');
+      }
+      const returned=await snapshot(kind+' returned hall');
+      indoor(returned,kind+' returned hall');preserved(returned,kind,expected,kind+' returned hall');
+
+      await page.evaluate(()=>switchTab('consist'));
+      const consist=await snapshot(kind+' consist hall');
+      assert.equal(consist.tab,'consist');indoor(consist,kind+' consist hall');preserved(consist,kind,expected,kind+' consist hall');
+      await page.setViewportSize({width:1180,height:760});
+      indoor(await snapshot(kind+' resized hall'),kind+' resized hall');
+
+      await page.evaluate(()=>{FACTORY_INTRO.active=false;$('factoryIntro')?.remove();switchTab('drive');});
+      const resumed=await snapshot(kind+' resumed driving');
+      preserved(resumed,kind,expected,kind+' resumed driving');outdoor(resumed,kind,kind+' resumed driving');
+
+      await page.evaluate(()=>{
+        let found=false;
+        for(let z=28000;z<94000;z+=30){
+          if(tunnelAt(z+TRAIN.totalLen/2)||tunnelAt(z-TRAIN.totalLen/2)){STATE.trainZ=z;found=true;break;}
+        }
+        if(!found)throw Error('No real route tunnel found');
+        OPER.previousPlayerZ=STATE.trainZ;
+      });
+      const tunnel=await snapshot(kind+' tunnel');
+      assert.equal(tunnel.tunnel,true);assert.equal(tunnel.alphaPixels,0,kind+': tunnel retains precipitation suppression');
+      preserved(tunnel,kind,expected,kind+' tunnel');
+      await page.evaluate(()=>{STATE.trainZ=0;OPER.previousPlayerZ=0;});
+      outdoor(await snapshot(kind+' exited tunnel'),kind,kind+' exited tunnel');
+    }
+
+    // Menu previews override build mode with an outdoor scene, so material climate
+    // remains enabled even though CSS hides the precipitation canvas in the menu.
+    await page.evaluate(()=>{exitDrive();FACTORY_INTRO.active=false;$('factoryIntro')?.remove();enterStartMenu();});
+    const menu=await snapshot('outdoor menu preview');
+    assert(menu.menu&&menu.mode==='build'&&!menu.departure);
+    preserved(menu,'snow','大雪','outdoor menu preview');outdoor(menu,'snow','outdoor menu preview');
+
+    // Prepared departure is a stable real renderer phase. It must remain exterior
+    // while the loading transition still has build mode, before switching to drive.
+    await page.evaluate(()=>{leaveStartMenu();DEPARTURE.active=true;DEPARTURE.phase='prepared';DEPARTURE.start=performance.now();});
+    const departure=await snapshot('outdoor departure');
+    assert(departure.departure&&departure.mode==='build'&&!departure.menu);
+    assert.equal(departure.scene,'cinematic');
+    preserved(departure,'snow','大雪','outdoor departure');outdoor(departure,'snow','outdoor departure');
+    await page.evaluate(()=>{DEPARTURE.active=false;DEPARTURE.phase='';});
+    indoor(await snapshot('hall after departure'), 'hall after departure');
+
+    assert.deepEqual(errors,[]);
+    console.log('Passed real-frame rain/snow pixels, return and consist halls, resize, preserved climate, shader uploads, tunnel suppression, initial hall, menu and departure scenes.',results);
+    console.log('Passed real user audio unlock, outdoor rain and indoor fade within four seconds.',audio);
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

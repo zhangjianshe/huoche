@@ -34,6 +34,10 @@ jobs:
         run: npm run check
       - name: 安装测试浏览器
         run: npx playwright install --with-deps chromium
+      - name: 检查大厅雨雪隔离与室外恢复
+        run: node scripts/ci-test.mjs test:indoor-weather
+      - name: 检查整流罩圆润前缘与开合
+        run: node scripts/ci-test.mjs test:fairing-tip
       - name: 检查回退拼装、手机自适应和季节过渡
         run: node scripts/ci-test.mjs test:adaptive-climate
       - name: 检查车门即时切换、整列升弓和分相故障
