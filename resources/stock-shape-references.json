@@ -1,0 +1,15 @@
+{
+  "scope": "Visual approximations of the 75 catalogue entries. Photos and product pages inform broad silhouettes; no externally sourced model or photograph is bundled. Dimensions not otherwise verified remain provisional.",
+  "references": [
+    {"types": ["HXD1"], "url": "https://www.crrcgc.cc/zy/2021-07/29/article_7F3217797BB64BCD9B8041DBC8E2E779.html", "usedFor": "Articulated two-section body and four bogies"},
+    {"types": ["HXD2"], "url": "https://www.crrcgc.cc/crrcgc/2016-01/25/article_47197D8E883743EAAC68957E13618DB0.html", "usedFor": "Two-section electric freight locomotive family"},
+    {"types": ["HXD3"], "url": "https://www.crrcgc.cc/lz/2022-01/06/article_3CED1D33CA05439ABD9E27B9D3929D85.html", "usedFor": "Cab face and blue-white freight locomotive appearance"},
+    {"types": ["DF11G"], "url": "https://www.crrcgc.cc/crrcgc/2015-12/04/article_3F676320356943F4A99F4F1B2CCE0019.html", "usedFor": "Paired passenger diesel body arrangement"},
+    {"types": ["DF4D", "DF11", "DF5", "DF7"], "url": "https://www.crrcgc.cc/en/73_5129/73_6628/73_6630/34e9d023-8.html", "usedFor": "Mainline versus shunting locomotive families"},
+    {"types": ["HXN5"], "url": "https://www.railpictures.net/photo/690930/", "usedFor": "Green hood-type body, walkways and cab silhouette"},
+    {"types": ["CRH1", "CRH2A", "CRH3", "CRH5"], "url": "https://zug-und-eisenbahn.blogspot.com/2010/11/ubersicht-chinesische.html", "usedFor": "Distinct broad front-end families"},
+    {"types": ["CRH5"], "url": "https://www.crrcgc.cc/ckgf/2016-04/12/article_B968DD7811F04681B71808596FB94386.html", "usedFor": "Shorter, higher cab and beak-like front"},
+    {"types": ["25B", "25G", "25K", "25T"], "url": "https://www.crrcgc.cc/crrcgc/2026-05/09/article_2026050913223522162.html", "usedFor": "Coach family proportions, roof equipment and window layouts"},
+    {"types": ["NX70"], "url": "https://www.crrcgc.cc/qqhe/2023-05/10/article_E944A6722BDB46D6A6DC6185B65F998F.html", "usedFor": "Open flat-wagon deck and load fittings"}
+  ]
+}

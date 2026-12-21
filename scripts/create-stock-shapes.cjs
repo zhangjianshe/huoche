@@ -1,0 +1,28 @@
+// Explicit, editable visual approximations. These are not engineering drawings.
+const fs=require('fs');
+const shapes={};
+const locos={
+HXD1:['box','bevel',35.2,3.1,4.05,2,8,0,2,'#a82b31'],HXD1B:['box','bevel',22.9,3.1,4.1,1,11,0,3,'#b52d35'],HXD1C:['box','wedge',20.9,3.1,4.05,1,9,0,3,'#b52a30'],HXD1D:['box','slope',22.4,3.1,4.1,1,7,0,3,'#bd3539'],
+HXD2:['box','flat',35.2,3.1,4.2,2,6,0,2,'#176095'],HXD2B:['box','flat',22.9,3.1,4.25,1,10,0,3,'#285f91'],HXD2C:['box','bevel',20.9,3.1,4.16,1,8,0,3,'#356c9d'],HXD2D:['box','slope',22.4,3.1,4.12,1,6,0,3,'#235a88'],
+HXD3:['box','bevel',20.8,3.1,4.2,1,12,0,3,'#286b9b'],HXD3B:['box','wedge',22.8,3.1,4.22,1,13,0,3,'#375f9c'],HXD3C:['box','bevel',20.9,3.1,4.16,1,10,0,3,'#296ea1'],HXD3D:['box','slope',22.4,3.1,4.12,1,8,0,3,'#bb343b'],
+DF4:['box','round',21.1,3.3,4.12,1,9,3,3,'#47724e'],DF4B:['box','round',21.1,3.3,4.15,1,10,3,3,'#416a48'],DF4C:['box','bevel',21.1,3.3,4.18,1,12,3,3,'#315b8b'],DF4D:['box','slope',21.1,3.3,4.1,1,9,4,3,'#316c9d'],
+DF5:['hood','rear',16.4,3.2,4.1,1,6,1,2,'#bd652c'],DF7:['hood','center',17.3,3.2,4.12,1,7,2,3,'#b2502f'],DF7C:['hood','rear',18.8,3.2,4.18,1,9,2,3,'#326f9e'],DF7G:['hood','center',19.0,3.2,4.2,1,10,3,3,'#bd3634'],
+DF8:['box','flat',22.0,3.3,4.2,1,11,3,3,'#bb3938'],DF8B:['box','bevel',22.0,3.3,4.25,1,13,4,3,'#be3731'],DF11:['box','slope',21.25,3.3,4.2,1,8,3,3,'#8d364b'],DF11G:['box','slope',42.5,3.3,4.2,2,9,4,3,'#9f3440'],DF12:['hood','rear',18.9,3.2,4.16,1,8,3,3,'#bd5231'],
+SS1:['box','round',17.1,3.1,4.15,1,7,0,3,'#305f83'],SS3:['box','round',21.7,3.1,4.18,1,10,0,3,'#35628c'],SS3B:['box','bevel',43.4,3.1,4.2,2,10,0,3,'#3a6094'],SS4:['box','flat',32.8,3.1,4.15,2,8,0,2,'#325d93'],SS4G:['box','bevel',32.8,3.1,4.18,2,9,0,2,'#365f8d'],
+SS6:['box','flat',21.4,3.1,4.16,1,11,0,3,'#2d6b93'],SS6B:['box','bevel',21.5,3.1,4.2,1,12,0,3,'#316b99'],SS7:['box','flat',22.0,3.1,4.15,1,9,0,3,'#356b96'],SS7B:['box','bevel',22.2,3.1,4.18,1,10,0,3,'#3b6a91'],SS7C:['box','round',22.2,3.1,4.16,1,8,0,3,'#3d7494'],SS7D:['box','slope',22.2,3.1,4.15,1,7,0,3,'#3a6a9c'],SS7E:['box','wedge',22.2,3.1,4.18,1,6,0,3,'#466ba0'],SS8:['box','slope',17.5,3.1,4.05,1,6,0,2,'#315e9b'],SS9:['box','round',22.2,3.1,4.2,1,7,0,3,'#a73940'],SS9G:['box','slope',22.2,3.1,4.2,1,8,0,3,'#ad3238'],
+HXN3:['hood','wide',22.4,3.3,4.25,1,12,3,3,'#b94035'],HXN5:['hood','wide',22.3,3.3,4.26,1,10,4,3,'#316b47'],HXN3B:['hood','center',20.2,3.3,4.22,1,9,3,3,'#b43831'],HXN5B:['hood','rear',19.7,3.3,4.2,1,8,2,3,'#c5a133']
+};
+for(const[type,a]of Object.entries(locos)){const[layout,cab,length,width,height,units,vents,fans,axles,color]=a;shapes[type]={layout,cab,length,width,height,units,vents,fans,axles,color,roof:'equipment'};}
+const coaches={
+'22':[23.6,3.1,3.95,12,14,'round','#315a39','#d8bd71'], '22B':[23.6,3.1,4.0,13,12,'round','#325d3e','#c9b65d'], '23':[23.6,3.1,3.96,10,16,'ribbed','#41644b','#d2bb6b'], '25B':[25.5,3.1,4.08,13,10,'round','#365d40','#d6c16e'], '25G':[25.5,3.1,4.12,12,2,'aircon','#8d2931','#e1d7b9'], '25K':[25.5,3.1,4.08,11,3,'aircon','#2d5986','#d5dce0'], '25T':[25.5,3.1,4.06,12,2,'skirt','#d9dddc','#34757a'], '19K':[25.5,3.1,4.12,9,4,'aircon','#315f87','#dedcce'], '19T':[25.5,3.1,4.08,8,2,'skirt','#e2e2da','#4b7b80']
+};
+for(const[type,a]of Object.entries(coaches)){const[length,width,height,windows,vents,roof,color,stripe]=a;shapes[type]={layout:'coach',length,width,height,windows,vents,roof,color,stripe,axles:2};}
+const wagons={C70:['open',13.98,3.05,3.3,14,'#51423a'],P70:['covered',16.66,3.1,4.1,12,'#65483a'],NX70:['flat',16.37,3.0,1.45,8,'#53483c'],X6K:['container',14.88,2.9,1.25,6,'#484f48'],GQ70:['tank',12.0,3.0,4.05,8,'#393d3c'],KM70:['hopper',14.5,3.1,3.9,9,'#5b5146'],B23:['reefer',21.0,3.1,4.25,10,'#e4dfc8'],D32:['well',22.0,3.0,1.5,6,'#56504a'],S11:['brakevan',9.0,2.9,3.8,4,'#3e5147']};
+for(const[type,a]of Object.entries(wagons)){const[layout,length,width,height,ribs,color]=a;shapes[type]={layout,length,width,height,ribs,color,axles:2,roof:layout==='reefer'?'cooling':'none'};}
+const emus={
+CRH1:[3.33,4.04,3.0,'blunt',12,'#256e9f',.74],CRH2A:[3.38,3.70,5.9,'duck',11,'#28649d',.70],CRH3:[3.26,3.89,5.3,'egg',10,'#385791',.86],CRH5:[3.20,4.02,4.0,'beak',12,'#3a7399',.83],CRH380A:[3.38,3.70,7.6,'duck',10,'#2e6294',.64],CRH380B:[3.26,3.89,6.0,'egg',11,'#405889',.81],CRH380C:[3.26,3.90,6.6,'wedge',9,'#48578a',.86],CRH380D:[3.30,4.05,6.8,'bullet',12,'#3d6993',.78],CR400AF:[3.36,4.05,7.1,'arrow',11,'#ad2936',.75],CR400BF:[3.36,4.05,6.7,'wedge',12,'#b6954a',.83],'CR400AF-Z':[3.36,4.05,8.0,'falcon',10,'#b52939',.71],'CR400BF-Z':[3.36,4.05,7.4,'crane',11,'#b19b69',.84],CR200J:[3.10,4.10,2.7,'power',10,'#44833c',.88]
+};
+for(const[type,a]of Object.entries(emus)){const[width,height,nose,noseShape,windows,stripe,shoulder]=a;shapes[type]={layout:'emu',length:25,width,height,nose,noseShape,windows,stripe,shoulder,color:type==='CR200J'?'#72a642':'#e1e5e4',roof:type==='CR200J'?'power':'fairing',axles:2};}
+if(Object.keys(shapes).length!==75)throw Error('Expected 75 individual profiles');
+fs.writeFileSync('resources/cn-stock-shapes.json',JSON.stringify({schema:1,fidelity:'type-specific-visual-approximation',shapes},null,2)+'\n');
+const file='resources/cn-stock-playable.json',catalogue=JSON.parse(fs.readFileSync(file,'utf8'));for(const row of catalogue.vehicles){const p=shapes[row.type];if(!p)throw Error(row.type);row.length=p.length;row.color=p.stripe||p.color;row.geometryStatus='type-specific-visual-approximation';row.geometryProfile=row.type;}fs.writeFileSync(file,JSON.stringify(catalogue,null,2)+'\n');console.log('Created 75 explicitly authored vehicle shape profiles.');

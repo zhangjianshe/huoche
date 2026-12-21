@@ -1,6 +1,6 @@
 {
   "name": "huoche",
-  "version": "2.00.0",
+  "version": "2.00.1",
   "private": true,
   "description": "Browser-based railway construction and driving game",
   "engines": {
@@ -61,7 +61,8 @@
     "test:cn-missions": "node tests/cn-missions.cjs",
     "test:cn-yard": "node tests/cn-yard-drag.cjs",
     "test:yard-weather": "node tests/yard-weather.cjs",
-    "test:cn-languages": "node tests/cn-languages.cjs"
+    "test:cn-languages": "node tests/cn-languages.cjs",
+    "test:stock-shapes": "node tests/stock-shapes.cjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1",
