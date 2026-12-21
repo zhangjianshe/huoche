@@ -1,15 +1,5 @@
 {
   "schema": 1,
-  "defaultCoverage": "Existing game UI remains translated in all 50 selectable languages.",
-  "modules": {
-    "cn-stock-library": {
-      "languages": [
-        "zh-CN"
-      ],
-      "status": "translation-deferred-by-user",
-      "reason": "User requested Simplified Chinese first for new stock library and operations tasks.",
-      "start": "// BEGIN CN STOCK LIBRARY",
-      "end": "// END CN STOCK LIBRARY"
-    }
-  }
+  "defaultCoverage": "All game UI, including vehicle stock and assignments, is covered by all 50 selectable languages.",
+  "modules": {}
 }

@@ -15,11 +15,14 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
       CAM.mode='front';const cab={building:stationBuildingOpacity(station),canopy:stationCanopyOpacity(station)};
       CAM.mode='follow';STATE.trainZ=s.z+2000;const distant=stationCanopyOpacity(station);
       const split=!!station.canopy&&!!station.stationBuilding&&station.canopy.railGrade&&station.stationBuilding.railGrade&&!station.canopy.keepTerrain&&!station.stationBuilding.keepTerrain&&station.foundationY===0;
+      CAM.mode='orbit';const bx=-17*s.side+stationPath(s.z);R.state.target=[0,3,s.z];R.begin([bx,4,s.z],M4.persp(48,R.cv.clientWidth/R.cv.clientHeight,.2,8000));
+      const moved=Math.abs(R.state.cam[0]-railwayCurve(s.z)-bx)>=station.stationBuildingWidth/2+1.9;
+      const ratio=R.state.proj[5]/R.state.proj[0],aspect=R.cv.clientWidth/R.cv.clientHeight;
       R.freeMesh(station);
-      return {outside,cab,distant,split,gl:R.gl.getError()};
+      return {outside,cab,distant,split,moved,correctAspect:Math.abs(ratio-aspect)<.0001,gl:R.gl.getError()};
     });
-    assert(result.split&&result.outside.building<.2&&result.outside.canopy<.2);
+    assert(result.split&&result.outside.building===1&&result.outside.canopy===1&&result.moved&&result.correctAspect);
     assert.deepEqual(result.cab,{building:1,canopy:1});assert.equal(result.distant,1);assert.equal(result.gl,0);
-    console.log('Passed initial station camera occlusion, cab visibility and separate roof/building lifetime:',result);
+    console.log('Passed opaque station buildings, exterior camera boundary, correct projection aspect and separate roof/building lifetime:',result);
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -60,7 +60,7 @@ jobs:
           - group: 线路地图与车型
             suites: test:terrain test:station-camera test:operations-map test:services test:ordinary-map test:stock-career test:noses test:cn-stock test:cn-missions test:cn-yard
           - group: 语言与列车安全
-            suites: test:localization test:languages test:editor test:emu test:sea-nose test:atp-traffic test:mainline test:couplers
+            suites: test:localization test:languages test:cn-languages test:editor test:emu test:sea-nose test:atp-traffic test:mainline test:couplers
     steps:
       - name: 检出代码
         uses: actions/checkout@v6
